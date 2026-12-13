@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.env*
+!.env.example
+*.log
+*.pdf
+.DS_Store
+*:Zone.Identifier
+.agents/
+.codex/
+.aws/
