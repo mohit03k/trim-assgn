@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ModelPicker } from "./model-picker";
 import { CostBreakdown } from "./cost-breakdown";
+import { RecommendationResults } from "./recommendation-results";
 import { calculateCurrentSpend, formatCost } from "@/lib/cost-engine";
 import {
   ArrowDownRight,
@@ -174,7 +175,7 @@ export function Workbench() {
           className="mt-10 mb-8 flex items-center gap-3 border-y border-stone-200 py-5 text-sm sm:gap-5"
         >
           <li
-            aria-current="step"
+            aria-current={reviewing ? undefined : "step"}
             className="flex items-center gap-2.5 font-medium text-emerald-900"
           >
             <span className="flex size-6 items-center justify-center rounded-full bg-emerald-900 text-xs text-white">
@@ -183,14 +184,14 @@ export function Workbench() {
             Your workload
           </li>
           <li aria-hidden="true" className="h-px flex-1 bg-stone-200" />
-          <li className="flex items-center gap-2.5 text-stone-400">
+          <li
+            aria-current={reviewing ? "step" : undefined}
+            className={`flex items-center gap-2.5 ${reviewing ? "font-medium text-emerald-900" : "text-stone-500"}`}
+          >
             <span className="flex size-6 items-center justify-center rounded-full border border-stone-300 text-xs">
               2
             </span>
-            <span>
-              Find savings
-              <span className="hidden sm:inline text-xs"> · coming next</span>
-            </span>
+            <span>Find savings</span>
           </li>
         </ol>
 
@@ -429,7 +430,7 @@ export function Workbench() {
                   disabled={!ready}
                   className="pressable flex min-h-11 items-center gap-2 rounded-lg bg-emerald-900 px-5 text-sm font-medium text-white disabled:opacity-40"
                 >
-                  Review workload <ArrowRight size={16} />
+                  Compare model options <ArrowRight size={16} />
                 </button>
               </div>
             </form>
@@ -441,7 +442,7 @@ export function Workbench() {
                 className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-6 outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
               >
                 <span className="text-xs font-medium tracking-widest text-emerald-800 uppercase">
-                  Ready for the next step
+                  Your model comparison
                 </span>
                 <h3 className="mt-2 text-xl font-semibold tracking-tight">
                   Your workload is mapped.
@@ -449,10 +450,11 @@ export function Workbench() {
                 <p className="mt-2 text-sm leading-6 text-stone-600">
                   {format.format(totals.requests)} requests across{" "}
                   {lines.length} {lines.length === 1 ? "workload" : "workloads"}{" "}
-                  each month. Review the list-price breakdown below. Savings
-                  recommendations are coming next.
+                  each month. Review the current costs and eligible model
+                  alternatives below.
                 </p>
                 <CostBreakdown lines={lines} />
+                <RecommendationResults lines={lines} />
                 <button
                   type="button"
                   onClick={exportDraft}
@@ -534,7 +536,7 @@ export function Workbench() {
                   [
                     "02",
                     "Spot the opportunities",
-                    "Next: compare models, caching, batch pricing, and routing.",
+                    "Compare models by task and quality. Caching, batch pricing, and routing come next.",
                   ],
                   [
                     "03",
