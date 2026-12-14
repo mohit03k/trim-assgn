@@ -6,7 +6,7 @@ export function CostBreakdown({ lines }: { lines: Workload[] }) {
   return (
     <div className="mt-5">
       <h4 className="text-sm font-semibold">Monthly list-price estimate</h4>
-      <div className="mt-3 overflow-x-auto rounded-lg border border-emerald-900/15 bg-white">
+      <div className="mt-3 overflow-x-auto rounded-lg border border-line bg-white">
         <table className="w-full text-left text-xs">
           <caption className="sr-only">
             Monthly input and output costs by workload, in USD

@@ -27,6 +27,8 @@ The calculator estimates uncached text costs at standard global list prices, inc
 
 ## Decisions
 
+The interface uses oat surfaces, warm amber actions, heavy headings, and rounded cards. See [DESIGN.md](DESIGN.md). Selected transitions-dev snippets handle headline reveals, result panels, and accordions. Reduced-motion preferences are respected, and keyboard-triggered panel changes are immediate. Geist is self-hosted; its license is in `public/fonts/LICENSE.txt`.
+
 1. **Next.js + TypeScript:** one codebase for the current interface and later server endpoints, report pages, and social images.
 2. **Tailwind CSS:** requested by the project owner; keeps responsive styling near its components.
 3. **Manual entry first:** delivers a usable foundation before adding an external AI dependency.

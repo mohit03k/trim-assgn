@@ -6,23 +6,21 @@ import {
 } from "@/lib/model-tiers";
 import { recommendWorkloads, type Recommendation } from "@/lib/recommendations";
 import type { Workload } from "@/lib/workload";
+import { Accordion } from "./motion";
 
 export function RecommendationResults({ lines }: { lines: Workload[] }) {
   const report = recommendWorkloads(lines);
   return (
-    <section
-      aria-label="Model recommendations"
-      className="mt-7 border-t border-emerald-900/15 pt-6"
-    >
+    <section aria-label="Model recommendations" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold tracking-tight">
-          Could a different model do the job?
+        <h3 className="text-3xl font-bold tracking-[-0.045em] sm:text-4xl">
+          A better fit for your bill.
         </h3>
-        <span className="rounded-full border border-emerald-900/15 bg-white px-2.5 py-1 text-[10px] font-medium tracking-wider text-emerald-900 uppercase">
+        <span className="rounded-full bg-white px-4 py-2 text-xs font-medium text-ink">
           Model changes only
         </span>
       </div>
-      <p className="mt-2 text-xs leading-5 text-stone-600">
+      <p className="max-w-3xl text-sm leading-6 text-body">
         A shortlist based on your task, quality requirement, and request size.
         Test these models on your own prompts before switching; a tier match
         does not guarantee the same results.
@@ -30,7 +28,7 @@ export function RecommendationResults({ lines }: { lines: Workload[] }) {
 
       {report.complete ? (
         <>
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">
             <Metric
               label="Current / month"
               value={formatCost(report.currentNanodollars)}
@@ -42,9 +40,10 @@ export function RecommendationResults({ lines }: { lines: Workload[] }) {
             <Metric
               label="Potential savings / year"
               value={formatCost(report.annualSavings)}
+              accent
             />
           </div>
-          <p className="mt-3 text-sm font-medium text-emerald-900">
+          <p className="mt-3 text-sm font-medium text-accent-ink">
             {report.monthlySavings > 0n
               ? `${formatCost(report.monthlySavings)} potential monthly savings from model changes.`
               : "Your current setup is already economical within this shortlist. No model savings found."}
@@ -76,11 +75,11 @@ export function RecommendationResults({ lines }: { lines: Workload[] }) {
         ))}
       </div>
 
-      <details className="mt-4 rounded-lg border border-emerald-900/15 bg-white p-4 text-xs">
-        <summary className="cursor-pointer font-medium text-stone-700">
-          How this shortlist is made
-        </summary>
-        <div className="mt-3 space-y-2 leading-5 text-stone-600">
+      <Accordion
+        title="How this shortlist is made"
+        className="mt-5 rounded-3xl bg-white px-5 text-sm sm:px-7"
+      >
+        <div className="space-y-3 text-sm leading-6 text-body">
           <p>
             Frontier requires tier 3; good enough requires tier 2; cheapest
             requires tier 1. Multi-step agents always require at least tier 2.
@@ -107,16 +106,30 @@ export function RecommendationResults({ lines }: { lines: Workload[] }) {
             committed discounts are not included.
           </p>
         </div>
-      </details>
+      </Accordion>
     </section>
   );
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
+function Metric({
+  label,
+  value,
+  accent = false,
+}: {
+  label: string;
+  value: string;
+  accent?: boolean;
+}) {
   return (
-    <div className="rounded-lg border border-emerald-900/15 bg-white p-4">
-      <p className="text-[11px] leading-4 text-stone-500">{label}</p>
-      <p className="mt-2 text-xl font-semibold tracking-tight text-emerald-950 tabular-nums">
+    <div
+      className={`rounded-3xl p-5 sm:p-6 ${accent ? "bg-ink text-primary" : "bg-white text-ink"}`}
+    >
+      <p
+        className={`text-sm leading-5 ${accent ? "text-white/80" : "text-body"}`}
+      >
+        {label}
+      </p>
+      <p className="mt-5 text-[clamp(1.8rem,3.4vw,2.75rem)] leading-tight font-semibold tracking-[-0.05em] break-all tabular-nums">
         {value}
       </p>
     </div>
@@ -133,13 +146,15 @@ function LineRecommendation({
   result: Recommendation;
 }) {
   return (
-    <article className="overflow-hidden rounded-xl border border-stone-200 bg-white">
-      <div className="p-4 sm:p-5">
+    <article className="overflow-hidden rounded-3xl bg-white">
+      <div className="p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-sm font-semibold">
+          <h4 className="text-xl font-semibold tracking-tight">
             {line.name || `Workload ${index + 1}`}
           </h4>
-          <span className="rounded-md bg-stone-100 px-2 py-1 text-[10px] font-medium text-stone-600">
+          <span
+            className={`rounded-full px-3 py-2 text-xs font-medium ${result.status === "switch" ? "bg-accent-soft text-accent-ink" : "bg-canvas-soft text-body"}`}
+          >
             {result.status === "switch"
               ? `Potential: ${formatCost(result.monthlySavings)} / month`
               : result.status === "keep"
@@ -152,7 +167,7 @@ function LineRecommendation({
         <p className="mt-2 text-xs text-stone-500">
           {line.task} · {line.quality}
         </p>
-        <p className="mt-3 text-xs leading-5 text-stone-600">{result.reason}</p>
+        <p className="mt-3 text-sm leading-6 text-body">{result.reason}</p>
         {result.status !== "unavailable" && (
           <p className="mt-2 text-xs leading-5 text-stone-500">
             Current: {result.baseline.model.name} ·{" "}
@@ -164,7 +179,7 @@ function LineRecommendation({
 
       {result.options.length > 0 && (
         <div className="overflow-x-auto border-t border-stone-100">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-sm">
             <caption className="sr-only">
               Lowest-cost eligible models for{" "}
               {line.name || `workload ${index + 1}`}
@@ -194,7 +209,7 @@ function LineRecommendation({
                       {option.quote.model.provider} · {tierNames[option.tier]}
                     </span>
                     {option.isCurrent && (
-                      <span className="mt-1 block text-[10px] text-emerald-800">
+                      <span className="mt-1 block text-[10px] text-accent-ink">
                         Current model
                       </span>
                     )}

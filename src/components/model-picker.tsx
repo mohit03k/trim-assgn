@@ -79,7 +79,7 @@ export function ModelPicker({
             <p className="mt-1 text-amber-800">{selected.note}</p>
           )}
           {quote.status === "priced" && (
-            <p className="mt-2 font-medium text-emerald-900">
+            <p className="mt-2 font-medium text-accent-ink">
               {formatCost(quote.totalNanodollars)} / month at list price
             </p>
           )}
