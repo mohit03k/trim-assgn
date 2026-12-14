@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ModelPicker } from "./model-picker";
+import { CostBreakdown } from "./cost-breakdown";
+import { calculateCurrentSpend, formatCost } from "@/lib/cost-engine";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -112,6 +115,7 @@ export function Workbench() {
   }
 
   const totals = summarize(lines);
+  const spend = calculateCurrentSpend(lines);
   return (
     <>
       <a
@@ -296,22 +300,11 @@ export function Workbench() {
                           />
                         </div>
                       </label>
-                      <label className="field">
-                        Model
-                        <input
-                          className={control}
-                          required
-                          maxLength={100}
-                          placeholder="Your model ID"
-                          value={line.model}
-                          onChange={(e) =>
-                            update(line.id, { model: e.target.value })
-                          }
-                        />
-                        <span className="text-xs leading-4 font-normal text-stone-500">
-                          Use the model ID from your provider console.
-                        </span>
-                      </label>
+                      <ModelPicker
+                        line={line}
+                        control={control}
+                        onChange={(model) => update(line.id, { model })}
+                      />
                       <label className="field sm:col-span-2">
                         What does it do?
                         <select
@@ -456,9 +449,10 @@ export function Workbench() {
                 <p className="mt-2 text-sm leading-6 text-stone-600">
                   {format.format(totals.requests)} requests across{" "}
                   {lines.length} {lines.length === 1 ? "workload" : "workloads"}{" "}
-                  each month. The pricing engine is coming next; no savings have
-                  been calculated yet.
+                  each month. Review the list-price breakdown below. Savings
+                  recommendations are coming next.
                 </p>
+                <CostBreakdown lines={lines} />
                 <button
                   type="button"
                   onClick={exportDraft}
@@ -478,19 +472,30 @@ export function Workbench() {
               <div className="border-b border-white/10 p-6">
                 <div className="mb-5 flex items-center justify-between">
                   <span className="text-xs font-medium tracking-widest text-emerald-100/80 uppercase">
-                    Your monthly footprint
+                    Monthly list-price estimate
                   </span>
                   <Layers3 size={17} className="text-emerald-200/70" />
                 </div>
                 <p className="text-4xl font-medium tracking-tight tabular-nums">
-                  {compact.format(totals.requests)}
+                  {spend.complete ? formatCost(spend.subtotalNanodollars) : "—"}
                   <span className="ml-2 text-sm font-normal tracking-normal text-emerald-100/70">
-                    requests
+                    / month
                   </span>
                 </p>
                 <p className="mt-2 text-xs text-emerald-100/70">
-                  Across {lines.length}{" "}
-                  {lines.length === 1 ? "workload" : "workloads"}
+                  {compact.format(totals.requests)} requests across{" "}
+                  {lines.length} {lines.length === 1 ? "workload" : "workloads"}
+                </p>
+                {!spend.complete && (
+                  <p className="mt-3 text-xs leading-5 text-emerald-100/90">
+                    {spend.pricedCount} of {lines.length} workloads priced.
+                    Choose a listed model for each workload to see a complete
+                    total.
+                  </p>
+                )}
+                <p className="mt-3 text-xs leading-5 text-emerald-100/70">
+                  Uncached text at standard global rates, before fees and
+                  discounts. Review your workload for the full breakdown.
                 </p>
                 <div className="mt-6 grid grid-cols-2 gap-3">
                   <div>

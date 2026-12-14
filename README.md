@@ -1,6 +1,6 @@
 # Trim
 
-Trim helps developers and founders map their LLM workloads before optimizing their API spending. This first increment implements manual workload entry and a monthly token summary for the fictional Meterline assignment.
+Trim helps developers and founders map their LLM workloads and estimate monthly API spending. The current build includes manual entry, saved drafts, a sourced model catalog, and a per-workload cost breakdown for the fictional Meterline assignment.
 
 ## Run locally
 
@@ -21,12 +21,14 @@ npm run build
 npm start
 ```
 
-Drafts are stored in localStorage on the current device. Nothing is sent to a backend in this version. There is no pricing calculation yet.
+Drafts are stored in localStorage on the current device. Nothing is sent to a backend in this version. Model prices are a checked-in snapshot covering six providers; sources, exceptions, and assumptions are listed in [PRICING_SOURCES.md](PRICING_SOURCES.md).
+
+The calculator estimates uncached text costs at standard global list prices, including the catalog's long-prompt pricing thresholds. It does not yet recommend cheaper models or apply caching, batch, routing, or committed discounts. Old model IDs are preserved and marked unpriced until a verified catalog model is selected.
 
 ## Decisions
 
 1. **Next.js + TypeScript:** one codebase for the current interface and later server endpoints, report pages, and social images.
 2. **Tailwind CSS:** requested by the project owner; keeps responsive styling near its components.
 3. **Manual entry first:** delivers a usable foundation before adding an external AI dependency.
-4. **Model IDs remain free text for now:** avoids presenting an unverified catalog as current. A sourced catalog is the next step.
+4. **Sourced catalog with explicit gaps:** provider-specific dropdowns use verified prices; unknown models stay unpriced. Integer arithmetic preserves small costs before display rounding.
 5. **Local drafts before server storage:** no account or infrastructure is needed to enter workloads; public reports will require backend persistence later.

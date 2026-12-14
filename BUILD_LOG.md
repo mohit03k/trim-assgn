@@ -4,10 +4,10 @@
 
 **Hours worked:** 1.5 hours
 
-**Shipped today:** Built the workload form with saved drafts, token totals, and JSON export. Added six tests and CI. Local checks pass.
+**Shipped today:** Built the workload form, saved drafts, model catalog, and monthly cost breakdown. Added pricing sources, tests, and CI.
 
-**Learned:** Manual entry clarified the data needed for the cost engine.
+**Learned:** Long prompts can change token rates; unknown prices need to stay explicit.
 
 **Stuck on:** Browser preview was blocked; visual checks are still pending.
 
-**Tomorrow:** Check the UI, verify model pricing, and start the cost engine.
+**Tomorrow:** Check the UI, source model quality tiers, and add savings calculations.
