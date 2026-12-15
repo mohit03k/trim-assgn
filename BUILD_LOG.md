@@ -16,10 +16,10 @@
 
 **Hours worked:** To record.
 
-**Shipped today:** Refined the UI. Added caching, batch, routing, and commitment estimates with a savings breakdown and tests.
+**Shipped today:** Added the savings levers and plain-English intake, with editable review, validation, and request limits.
 
-**Learned:** Cache writes, hit rates, and provider discount rules can change which model is cheapest.
+**Learned:** Valid JSON still needs user review. Missing usage should stay blank.
 
 **Stuck on:** Browser launch is blocked by the sandbox; visual checks are still pending.
 
-**Tomorrow:** Check the results in a browser, then add plain-English workload input.
+**Tomorrow:** Try intake with a real API key, check the UI, then add report saving.

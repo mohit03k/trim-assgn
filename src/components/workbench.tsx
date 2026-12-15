@@ -16,6 +16,7 @@ import { CostBreakdown } from "./cost-breakdown";
 import { TrimMark } from "./trim-mark";
 import { RecommendationResults } from "./recommendation-results";
 import { WorkloadEditor } from "./workload-editor";
+import { PlainEnglishIntake } from "./plain-english-intake";
 import { PanelReveal, TextReveal, Accordion } from "./motion";
 import { calculateCurrentSpend, formatCost } from "@/lib/cost-engine";
 import { HeroIllustration } from "./hero-illustration";
@@ -277,81 +278,101 @@ export function Workbench() {
                 </PanelReveal>
               ) : (
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-                  <form
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      setInstantReview(!pointerSubmit.current);
-                      pointerSubmit.current = false;
-                      setReviewing(true);
-                    }}
-                    className="min-w-0"
-                  >
-                    <div className="space-y-4">
-                      {!ready && (
-                        <div
-                          role="status"
-                          className="rounded-3xl bg-white p-8 text-sm text-body"
-                        >
-                          Loading your workload…
-                        </div>
-                      )}
-                      {lines.map((line, index) => (
-                        <WorkloadEditor
-                          key={line.id}
-                          line={line}
-                          index={index}
-                          cardRef={
-                            index === lines.length - 1 ? lastCard : undefined
-                          }
-                          canRemove={lines.length > 1}
-                          onChange={(patch) => update(line.id, patch)}
-                          onRemove={() => {
-                            setLines(
-                              lines.filter((item) => item.id !== line.id),
-                            );
-                            setNotice(`Workload ${index + 1} removed.`);
-                          }}
-                        />
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      disabled={!ready || lines.length >= MAX_WORKLOADS}
-                      onClick={() => {
-                        focusAdded.current = true;
-                        setLines([...lines, createWorkload()]);
-                      }}
-                      className="pressable mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-ink text-sm font-semibold disabled:opacity-40"
-                    >
-                      <Plus size={18} /> Add another workload
-                      <span className="ml-2 text-xs font-normal text-body">
-                        {lines.length}/{MAX_WORKLOADS}
-                      </span>
-                    </button>
-                    <div className="mt-6 rounded-3xl bg-white p-5 sm:p-6">
-                      <button
-                        type="submit"
-                        disabled={!ready}
-                        onClick={(event) => {
-                          pointerSubmit.current = event.detail > 0;
+                  <div className="min-w-0">
+                    {ready && (
+                      <PlainEnglishIntake
+                        onApply={(reviewedLines) => {
+                          setLines(reviewedLines);
+                          setNotice(
+                            "Reviewed AI fields applied. Check your workloads, then compare.",
+                          );
+                          requestAnimationFrame(() =>
+                            document
+                              .querySelector<HTMLFieldSetElement>(
+                                "#workloads fieldset",
+                              )
+                              ?.querySelector("input")
+                              ?.focus(),
+                          );
                         }}
-                        className="pressable flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-primary px-6 text-base font-semibold disabled:opacity-40"
-                      >
-                        Compare model options <ArrowRight size={20} />
-                      </button>
-                      <p
-                        role="status"
-                        className="mt-4 flex items-center justify-center gap-2 text-xs text-body"
-                      >
-                        {storage.startsWith("Draft saved") ? (
-                          <Check size={14} />
-                        ) : (
-                          <LockKeyhole size={13} />
+                      />
+                    )}
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        setInstantReview(!pointerSubmit.current);
+                        pointerSubmit.current = false;
+                        setReviewing(true);
+                      }}
+                      className="min-w-0"
+                    >
+                      <div className="space-y-4">
+                        {!ready && (
+                          <div
+                            role="status"
+                            className="rounded-3xl bg-white p-8 text-sm text-body"
+                          >
+                            Loading your workload…
+                          </div>
                         )}
-                        {storage}
-                      </p>
-                    </div>
-                  </form>
+                        {lines.map((line, index) => (
+                          <WorkloadEditor
+                            key={line.id}
+                            line={line}
+                            index={index}
+                            cardRef={
+                              index === lines.length - 1 ? lastCard : undefined
+                            }
+                            canRemove={lines.length > 1}
+                            onChange={(patch) => update(line.id, patch)}
+                            onRemove={() => {
+                              setLines(
+                                lines.filter((item) => item.id !== line.id),
+                              );
+                              setNotice(`Workload ${index + 1} removed.`);
+                            }}
+                          />
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!ready || lines.length >= MAX_WORKLOADS}
+                        onClick={() => {
+                          focusAdded.current = true;
+                          setLines([...lines, createWorkload()]);
+                        }}
+                        className="pressable mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-ink text-sm font-semibold disabled:opacity-40"
+                      >
+                        <Plus size={18} /> Add another workload
+                        <span className="ml-2 text-xs font-normal text-body">
+                          {lines.length}/{MAX_WORKLOADS}
+                        </span>
+                      </button>
+                      <div className="mt-6 rounded-3xl bg-white p-5 sm:p-6">
+                        <button
+                          type="submit"
+                          disabled={!ready}
+                          onClick={(event) => {
+                            pointerSubmit.current = event.detail > 0;
+                          }}
+                          className="pressable flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-primary px-6 text-base font-semibold disabled:opacity-40"
+                        >
+                          Compare model options <ArrowRight size={20} />
+                        </button>
+                        <p
+                          role="status"
+                          className="mt-4 flex items-center justify-center gap-2 text-xs text-body"
+                        >
+                          {storage.startsWith("Draft saved") ? (
+                            <Check size={14} />
+                          ) : (
+                            <LockKeyhole size={13} />
+                          )}
+                          {storage}
+                        </p>
+                      </div>
+                    </form>
+                  </div>
                   <aside className="space-y-4 lg:sticky lg:top-6">
                     <section className="overflow-hidden rounded-3xl bg-white">
                       <div className="p-6">
@@ -404,8 +425,8 @@ export function Workbench() {
                       </div>
                       <div className="flex items-start gap-2.5 bg-[#f8f5ef] px-6 py-4 text-xs leading-5 text-body">
                         <ShieldCheck size={16} className="mt-0.5 shrink-0" />
-                        Your draft stays on this device. Nothing is sent to a
-                        server.
+                        Your draft is saved on this device. If you use AI
+                        intake, your description is sent to Groq for extraction.
                       </div>
                     </section>
                     <div className="rounded-3xl bg-ink p-6 text-white">
@@ -423,8 +444,9 @@ export function Workbench() {
                       </p>
                     </div>
                     <p className="px-2 text-xs leading-5 text-body">
-                      Estimates use uncached text at standard global rates. Fees
-                      and discounts are excluded.
+                      Estimates use uncached text at standard global rates.
+                      Supported savings are shown in the comparison. Taxes and
+                      other fees are excluded.
                     </p>
                   </aside>
                 </div>

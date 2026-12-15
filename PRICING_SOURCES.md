@@ -105,3 +105,14 @@ Rates below are USD per 1M tokens. “Write/miss” replaces the ordinary input 
 - **Together:** Qwen4 Max's automatic cache-read price is published, while no separate write rate is listed; misses use normal input pricing. Its 4,096-token floor is an explicit estimator assumption because a current provider minimum was not verified. The [batch docs](https://docs.together.ai/docs/inference/batch/overview) describe discounts on selected models, so no universal 50% discount is applied to these entries without a verified discounted rate.
 
 Unknown rates contribute zero savings, rather than guessed discounts. Exact formulas and traffic-pool assumptions are in [OPTIMIZATION_LOGIC.md](OPTIMIZATION_LOGIC.md).
+
+## Intake API pricing and spend reservation
+
+Checked **2026-12-15** against Groq's [official model catalog](https://console.groq.com/docs/models). These rates protect the extraction endpoint; they do not add Groq workload recommendations to the calculator catalog.
+
+| Intake model         | Input / 1M tokens | Output / 1M tokens | Published context | Use                                                |
+| -------------------- | ----------------: | -----------------: | ----------------: | -------------------------------------------------- |
+| `qwen/qwen3.8-27b`   |             $0.80 |              $4.00 |           131,072 | Default; preview, reasoning disabled               |
+| `openai/gpt-oss-20b` |             $0.17 |              $0.36 |           131,072 | Configurable production alternative; low reasoning |
+
+Both support [strict JSON Schema output](https://console.groq.com/docs/structured-outputs). The endpoint caps completions at 4,096 tokens. For either model, it conservatively bounds one call at the higher rates across the allowlist: `131,072 × $0.80 / 1M + 4,096 × $4.00 / 1M = $0.1212416`. This deliberately uses the entire context as input and still adds the completion cap, so the bound exceeds a feasible full-context bill. Each call reserves **$0.13**, including failed attempts, with no refunds. The $5 daily reservation budget admits at most 38 attempts. Recheck prices and context limits before changing models; provider fees or key usage outside this route are not covered by the application cap.
