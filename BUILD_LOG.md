@@ -14,7 +14,7 @@
 
 ## Day 2 — 2026-12-15
 
-**Hours worked:** To record.
+**Hours worked:** 4 hours
 
 **Shipped today:** Added the savings levers and plain-English intake, with editable review, validation, and request limits.
 
