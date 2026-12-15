@@ -98,3 +98,24 @@ describe("recommendation results", () => {
     expect(html).toContain("extra list cost is shown");
   });
 });
+
+it("shows the routing split, both models, and illustrative commitment terms", () => {
+  const html = renderToStaticMarkup(
+    <RecommendationResults
+      lines={[
+        {
+          ...createWorkload(),
+          model: "gpt-6.3-astra",
+          routingShare: 30,
+          committedCapacity: true,
+        },
+      ]}
+    />,
+  );
+  expect(html).toContain("3,000 easy requests");
+  expect(html).toContain("7,000 retained");
+  expect(html).toContain("Retained share");
+  expect(html).toContain("Assumed Meterline 20% discount");
+  expect(html).toContain("$102.24");
+  expect(html).toContain("Routing split");
+});

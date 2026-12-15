@@ -81,6 +81,28 @@ Adding the standalone $0.035 batch reduction to caching savings would overstate 
 
 Amounts use integer nanodollars. Published standard/cache rates are exact at this precision; a percentage batch charge rounds upward by at most one nanodollar per pool. Cents are rounded only for display. Positive amounts below one cent are labeled `<$0.01`.
 
-Combined totals are hidden when any line is unpriced, outside the reviewed size limits, or has an unresolved quality gap. Routing, Meterline's committed discount, migration effort, tools, taxes, regional premiums, and retries remain outside this increment.
+Combined totals are hidden when any line is unpriced, outside the reviewed size limits, or has an unresolved quality gap. Routing and the optional Meterline commitment are described below. Migration effort, tools, taxes, regional premiums, and retries are excluded.
 
 See [PRICING_SOURCES.md](PRICING_SOURCES.md) for every enabled rate, source, and provider-specific limitation.
+
+## Optional routing plan
+
+`routingShare` defaults to 0. At 0, compare full model replacements as before. Above 0, compare retaining the current model against routing the entered share to each cheaper eligible target. This is a user-selected trade-off: the remainder must stay on the current model, so a full replacement is not ranked alongside split plans.
+
+- Routed requests = floor(monthly requests × routingShare / 100).
+- Retained requests = monthly requests − routed requests.
+- Both models must meet the selected task tier and request-size limits. If any traffic stays on a current model below that tier, routing is unavailable. “Easy” is a user assumption; it never relaxes frontier or agent requirements.
+- Input/output sizes, prefix share, hit-rate assumption, and batch share are the same on both legs. Each leg runs the existing pricing engine independently, including its own cache cold starts and batch-request rounding. This also applies when the retained count is zero.
+- A target must have a lower list cost for the moved share. Keep-current remains an option if splitting is more expensive after discounts or no cheaper target qualifies. Zero routed requests do not create a target plan.
+- Split list price = target list cost for routed requests + original model list cost for retained requests. Routing savings = original whole-workload list price − split list price. Full-model-change contribution is zero for a split plan; these two contributions are mutually exclusive.
+- Cache and batch savings are the sums of the two legs. No router inference cost, evaluation overhead, fallback retries, or changed token lengths are included. Real routing requires testing prompts and measuring success; this calculator only estimates spend.
+
+## Optional committed capacity
+
+`committedCapacity` defaults to false. The assignment’s fictional Meterline offer is modeled as an **assumed 20% discount**, with no verified provider contract or minimum-spend terms. It does not sign up or commit the user to anything.
+
+For stacking, the explicit product assumption is 20% off the **remaining optimized token bill** after routing/model selection, caching, and batch. It is not an additional 20% of the original list baseline. Discount = floor(remaining nanodollars / 5); final spend = remaining spend − discount. This rounds conservatively at nanodollar precision and applies the discount once to the whole plan.
+
+Example without caching or batch: 10,000 requests, 1,000 input and 250 output tokens on Astra cost $180. Routing 30% to DeepSeek Flash costs $1.80 for 3,000 routed requests plus $126 for 7,000 retained requests, totaling $127.80. Routing saves $52.20. Optional commitment saves $25.56 and leaves $102.24. Total savings are $77.76, not a full replacement saving plus routing plus 20% of $180.
+
+The five contributions reconcile: full-model change + routing + caching + batch + commitment = current list baseline − final estimate. An increase in selected list price remains a negative model-change contribution. Quality gaps and unpriced workloads are excluded from combined savings.

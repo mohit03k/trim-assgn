@@ -22,9 +22,19 @@ export type ModelOption = {
   profile: ModelProfile;
   tier: TaskTier;
   isCurrent: boolean;
+  totalNanodollars: bigint;
+  committedSavings: bigint;
+  routing?: {
+    easyRequests: number;
+    retainedRequests: number;
+    easy: OptimizedQuote;
+    retained: OptimizedQuote;
+  };
 };
 export type SavingsContributions = {
   modelChange: bigint;
+  routing: bigint;
+  committed: bigint;
   caching: bigint;
   batch: bigint;
 };
@@ -66,6 +76,15 @@ export function recommendModels(line: Workload): Recommendation {
     );
 
   const requiredTier = minimumTier(line);
+  const routingShare = line.routingShare ?? 0;
+  if (
+    routingShare > 0 &&
+    Math.floor((line.requests * routingShare) / 100) < line.requests &&
+    currentProfile.tiers[line.task] < requiredTier
+  )
+    return unavailable(
+      "Routing retains your current model for harder requests, but it does not meet the selected quality tier. Change the current model or turn routing off.",
+    );
   const candidates: ModelOption[] = [];
   for (const model of modelCatalog) {
     const profile = profileFor(model);
@@ -75,23 +94,74 @@ export function recommendModels(line: Workload): Recommendation {
       !fitsProfile(line, profile)
     )
       continue;
-    const optimization = calculateOptimizedCost({
+    let optimization = calculateOptimizedCost({
       ...line,
       provider: model.provider,
       model: model.id,
     });
     if (optimization.status !== "priced") continue;
+    let routing: ModelOption["routing"];
+    const isCurrent =
+      model.provider === line.provider && model.id === line.model;
+    if (routingShare > 0 && !isCurrent) {
+      const easyRequests = Math.floor((line.requests * routingShare) / 100);
+      const retainedRequests = line.requests - easyRequests;
+      const easy = calculateOptimizedCost({
+        ...line,
+        provider: model.provider,
+        model: model.id,
+        requests: easyRequests,
+      });
+      const retained = calculateOptimizedCost({
+        ...line,
+        requests: retainedRequests,
+      });
+      if (easy.status !== "priced" || retained.status !== "priced") continue;
+      // A routing candidate must reduce list cost for the moved share.
+      if (
+        easy.list.totalNanodollars >=
+        (line.requests === 0
+          ? 0n
+          : (baseline.totalNanodollars / BigInt(line.requests)) *
+            BigInt(easyRequests))
+      )
+        continue;
+      routing = { easyRequests, retainedRequests, easy, retained };
+      optimization = {
+        ...easy,
+        list: {
+          ...easy.list,
+          inputNanodollars:
+            easy.list.inputNanodollars + retained.list.inputNanodollars,
+          outputNanodollars:
+            easy.list.outputNanodollars + retained.list.outputNanodollars,
+          totalNanodollars:
+            easy.list.totalNanodollars + retained.list.totalNanodollars,
+        },
+        afterCachingNanodollars:
+          easy.afterCachingNanodollars + retained.afterCachingNanodollars,
+        totalNanodollars: easy.totalNanodollars + retained.totalNanodollars,
+        cachingSavings: easy.cachingSavings + retained.cachingSavings,
+        batchSavings: easy.batchSavings + retained.batchSavings,
+      };
+    }
+    // Round the discount down, leaving final spend rounded up to a nanodollar.
+    const committedSavings = line.committedCapacity
+      ? optimization.totalNanodollars / 5n
+      : 0n;
     candidates.push({
       quote: optimization.list,
       optimization,
       profile,
       tier: profile.tiers[line.task],
-      isCurrent: model.provider === line.provider && model.id === line.model,
+      isCurrent,
+      routing,
+      committedSavings,
+      totalNanodollars: optimization.totalNanodollars - committedSavings,
     });
   }
   candidates.sort((a, b) => {
-    const difference =
-      a.optimization.totalNanodollars - b.optimization.totalNanodollars;
+    const difference = a.totalNanodollars - b.totalNanodollars;
     if (difference !== 0n) return difference < 0n ? -1 : 1;
     if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1;
     const sameProviderA = a.quote.model.provider === line.provider;
@@ -107,10 +177,15 @@ export function recommendModels(line: Workload): Recommendation {
     return unavailable(
       "No reviewed model fits this task, quality requirement, and request size.",
     );
-  const monthlySavings =
-    baseline.totalNanodollars - chosen.optimization.totalNanodollars;
+  const monthlySavings = baseline.totalNanodollars - chosen.totalNanodollars;
   const contributions = {
-    modelChange: baseline.totalNanodollars - chosen.quote.totalNanodollars,
+    modelChange: chosen.routing
+      ? 0n
+      : baseline.totalNanodollars - chosen.quote.totalNanodollars,
+    routing: chosen.routing
+      ? baseline.totalNanodollars - chosen.quote.totalNanodollars
+      : 0n,
+    committed: chosen.committedSavings,
     caching: chosen.optimization.cachingSavings,
     batch: chosen.optimization.batchSavings,
   };
@@ -120,9 +195,11 @@ export function recommendModels(line: Workload): Recommendation {
       ...common,
       status: chosen.isCurrent ? "optimize" : "switch",
       monthlySavings,
-      reason: chosen.isCurrent
-        ? "Keep your current model and apply the supported caching or batch changes shown below."
-        : `${chosen.quote.model.name} has the lowest estimated cost among eligible ${tierNames[chosen.tier].toLowerCase()} options for ${line.task.toLowerCase()}, after supported caching and batch pricing.`,
+      reason: chosen.routing
+        ? `Route ${chosen.routing.easyRequests.toLocaleString("en-US")} requests to ${chosen.quote.model.name}; keep ${chosen.routing.retainedRequests.toLocaleString("en-US")} on ${baseline.model.name}. This split is your assumption, not measured task success.`
+        : chosen.isCurrent
+          ? "Keep your current model and apply the selected optimizations shown below."
+          : `${chosen.quote.model.name} has the lowest estimated cost among eligible ${tierNames[chosen.tier].toLowerCase()} options for ${line.task.toLowerCase()}, after supported caching and batch pricing.`,
     };
   if (currentProfile.tiers[line.task] < requiredTier)
     return {
@@ -137,7 +214,7 @@ export function recommendModels(line: Workload): Recommendation {
     status: "keep",
     monthlySavings: 0n,
     reason:
-      "Your current model is already a lowest-cost eligible option under these assumptions. No additional savings found.",
+      "Your current model is already a lowest-cost eligible option for the selected plan. No additional savings found.",
   };
 }
 
@@ -158,7 +235,7 @@ export function recommendWorkloads(lines: Workload[]) {
     0n,
   );
   const proposedNanodollars = covered.reduce(
-    (total, result) => total + result.chosen.optimization.totalNanodollars,
+    (total, result) => total + result.chosen.totalNanodollars,
     0n,
   );
   const monthlySavings = covered.reduce(
@@ -168,10 +245,12 @@ export function recommendWorkloads(lines: Workload[]) {
   const contributions = covered.reduce(
     (total, result) => ({
       modelChange: total.modelChange + result.contributions.modelChange,
+      routing: total.routing + result.contributions.routing,
+      committed: total.committed + result.contributions.committed,
       caching: total.caching + result.contributions.caching,
       batch: total.batch + result.contributions.batch,
     }),
-    { modelChange: 0n, caching: 0n, batch: 0n },
+    { modelChange: 0n, routing: 0n, committed: 0n, caching: 0n, batch: 0n },
   );
   return {
     results,

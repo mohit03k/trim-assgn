@@ -159,7 +159,7 @@ export function WorkloadEditor({
         className="mt-6 border-t border-line pt-1 text-sm"
         title={
           <span className="flex items-center gap-2">
-            <SlidersHorizontal size={17} /> Caching & batch savings
+            <SlidersHorizontal size={17} /> Savings assumptions
           </span>
         }
       >
@@ -186,6 +186,32 @@ export function WorkloadEditor({
             description="Traffic that can wait up to 24 hours for a response."
             onChange={(value) => onChange({ batchShare: value })}
           />
+          <Range
+            label="Requests to route to a cheaper model"
+            value={line.routingShare ?? 0}
+            description="Optional split: move this assumed easy share and keep the rest on your current model. Both must meet your quality tier. At 0%, compare full model replacements. Validate the split on real prompts."
+            onChange={(value) => onChange({ routingShare: value })}
+          />
+          <label className="flex items-start gap-3 rounded-xl bg-canvas-soft p-4">
+            <input
+              type="checkbox"
+              className="mt-1 size-5 shrink-0 accent-ink"
+              checked={line.committedCapacity ?? false}
+              onChange={(event) =>
+                onChange({ committedCapacity: event.target.checked })
+              }
+            />
+            <span>
+              <span className="block text-sm font-medium">
+                Include assumed 20% committed-capacity discount
+              </span>
+              <span className="mt-1 block text-xs leading-5 text-body">
+                Illustrative Meterline offer from the assignment, not a provider
+                quote. Applies to the remaining bill after caching and batch.
+                Actual terms and minimum commitment are unknown.
+              </span>
+            </span>
+          </label>
         </div>
       </Accordion>
     </fieldset>

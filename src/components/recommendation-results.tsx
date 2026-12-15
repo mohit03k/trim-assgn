@@ -19,7 +19,7 @@ export function RecommendationResults({ lines }: { lines: Workload[] }) {
           A better fit for your bill.
         </h3>
         <span className="rounded-full bg-white px-4 py-2 text-xs font-medium text-ink">
-          Models + caching + batch
+          Your savings plan
         </span>
       </div>
       <p className="max-w-3xl text-sm leading-6 text-body">
@@ -112,8 +112,11 @@ export function RecommendationResults({ lines }: { lines: Workload[] }) {
             change actual costs or suitability. Caching uses the entered
             hit-rate assumption, with an 80% default for older drafts.
             Optimization prices were checked {OPTIMIZATION_PRICING_CHECKED_AT}.
-            Unknown discounts are skipped. Routing and committed discounts are
-            not included.
+            Unknown discounts are skipped. Routing keeps the unselected share on
+            your current model and never adds a full-model replacement discount.
+            Both legs keep the selected task tier. An optional Meterline
+            commitment assumes 20% off the remaining optimized bill; this is an
+            illustrative offer, not verified contract pricing.
           </p>
         </div>
       </Accordion>
@@ -218,6 +221,16 @@ function LineRecommendation({
                     <span className="mt-1 block font-normal text-stone-500">
                       {option.quote.model.provider} · {tierNames[option.tier]}
                     </span>
+                    {option.routing && (
+                      <span className="mt-1 block text-[10px] text-body">
+                        {option.routing.easyRequests.toLocaleString("en-US")}{" "}
+                        requests here +{" "}
+                        {option.routing.retainedRequests.toLocaleString(
+                          "en-US",
+                        )}{" "}
+                        on {line.model}
+                      </span>
+                    )}
                     {option.isCurrent && (
                       <span className="mt-1 block text-[10px] text-accent-ink">
                         Current model
@@ -226,7 +239,7 @@ function LineRecommendation({
                   </th>
                   <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                     <span className="block font-medium">
-                      {formatCost(option.optimization.totalNanodollars)}
+                      {formatCost(option.totalNanodollars)}
                     </span>
                     <span className="mt-1 block text-[10px] text-body">
                       {[
@@ -234,11 +247,15 @@ function LineRecommendation({
                           ? "Caching"
                           : "",
                         option.optimization.batchSavings > 0n ? "Batch" : "",
+                        option.routing ? "Routing mix" : "",
+                        option.committedSavings > 0n
+                          ? "Assumed commitment"
+                          : "",
                       ]
                         .filter(Boolean)
                         .join(" + ") || "List price"}
                     </span>
-                    {option.optimization.totalNanodollars !==
+                    {option.totalNanodollars !==
                       option.quote.totalNanodollars && (
                       <span className="mt-1 block text-[10px] text-body">
                         {formatCost(option.quote.totalNanodollars)} list price
@@ -290,7 +307,44 @@ function LineRecommendation({
         </div>
       )}
       {result.status !== "unavailable" && result.status !== "quality-gap" && (
-        <OptimizationDetails optimization={result.chosen.optimization} />
+        <>
+          {result.chosen.committedSavings > 0n && (
+            <p className="border-t border-line px-5 py-4 text-xs leading-5 text-body sm:px-7">
+              Before commitment:{" "}
+              {formatCost(result.chosen.optimization.totalNanodollars)} / month.
+              Assumed Meterline 20% discount:{" "}
+              {formatCost(result.chosen.committedSavings)}. Final:{" "}
+              {formatCost(result.chosen.totalNanodollars)}. Illustrative terms;
+              no commitment is made here.
+            </p>
+          )}
+          {result.chosen.routing ? (
+            <>
+              <p className="border-t border-line px-5 py-4 text-xs leading-5 text-body sm:px-7">
+                Routing assumption:{" "}
+                {result.chosen.routing.easyRequests.toLocaleString("en-US")}{" "}
+                easy requests on {result.chosen.quote.model.name};{" "}
+                {result.chosen.routing.retainedRequests.toLocaleString("en-US")}{" "}
+                retained on {result.baseline.model.name}. Token sizes and batch
+                shares are held constant; cache pools start cold separately for
+                each model. No router overhead, evaluation cost, or fallback
+                retries are included.
+              </p>
+              <p className="px-5 text-xs font-medium sm:px-7">
+                Routed share · {result.chosen.quote.model.name}
+              </p>
+              <OptimizationDetails optimization={result.chosen.routing.easy} />
+              <p className="px-5 py-3 text-xs font-medium sm:px-7">
+                Retained share · {result.baseline.model.name}
+              </p>
+              <OptimizationDetails
+                optimization={result.chosen.routing.retained}
+              />
+            </>
+          ) : (
+            <OptimizationDetails optimization={result.chosen.optimization} />
+          )}
+        </>
       )}
     </article>
   );

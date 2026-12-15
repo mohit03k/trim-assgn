@@ -16,6 +16,11 @@ export function SavingsBreakdown({
 }) {
   const bars = [
     {
+      name: "Routing split",
+      amount: contributions.routing,
+      color: "bg-ink/40",
+    },
+    {
       name: "Model change",
       amount: contributions.modelChange,
       color: "bg-primary",
@@ -30,14 +35,20 @@ export function SavingsBreakdown({
       amount: contributions.batch,
       color: "bg-accent-ink",
     },
+    {
+      name: "Committed capacity (assumed 20%)",
+      amount: contributions.committed,
+      color: "bg-primary/70",
+    },
   ];
   const largest = bars.reduce(
     (max, bar) => (absolute(bar.amount) > max ? absolute(bar.amount) : max),
     0n,
   );
-  const modelCost = current - contributions.modelChange;
+  const modelCost = current - contributions.modelChange - contributions.routing;
   const cacheCost = modelCost - contributions.caching;
-  const finalCost = cacheCost - contributions.batch;
+  const batchCost = cacheCost - contributions.batch;
+  const finalCost = batchCost - contributions.committed;
   return (
     <figure
       aria-label="Savings by optimization"
@@ -86,7 +97,8 @@ export function SavingsBreakdown({
           ["Current list price", current],
           ["Selected models", modelCost],
           ["After caching", cacheCost],
-          ["After batch", finalCost],
+          ["After batch", batchCost],
+          ["Final estimate", finalCost],
         ].map(([label, value]) => (
           <div key={String(label)}>
             <dt className="text-xs text-body">{String(label)}</dt>

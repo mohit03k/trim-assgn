@@ -68,7 +68,7 @@ IDs were cross-checked against [Qwen4 Max](https://www.together.ai/models/qwen4-
 - Unknown or old model IDs keep their original value and are shown as unpriced. They are never silently switched or counted as free.
 - Formula: requests × (input tokens × input rate + output tokens × output rate) ÷ 1,000,000.
 - Cost arithmetic uses integer nanodollars. Rounding happens only for display; positive amounts under a cent show `<$0.01`.
-- Baselines are uncached list-price estimates. Caching and batching are estimated separately using the rules below. Routing, committed discounts, tools, taxes, regional surcharges, and non-text modalities are not calculated yet.
+- Baselines are uncached list-price estimates. Caching and batching are estimated separately using the rules below. Routing uses a user-entered split with each leg priced separately. The optional Meterline committed-capacity discount is a fictional 20% assumption on remaining optimized spend, not a provider-sourced rate; see OPTIMIZATION_LOGIC.md. Tools, taxes, regional surcharges, and non-text modalities are not calculated.
 - Average tokens are treated as a representative request. Actual bills can differ when requests straddle a pricing threshold. [MODEL_TIERS.md](MODEL_TIERS.md) documents the recommendation tiers and reviewed size budgets; a catalog price alone does not imply workload compatibility.
 
 ## Cache and batch snapshot — checked 2026-12-15

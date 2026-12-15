@@ -16,10 +16,10 @@
 
 **Hours worked:** To record.
 
-**Shipped today:** Refined the UI and added caching/batch estimates, a savings breakdown, and regression tests.
+**Shipped today:** Refined the UI. Added caching, batch, routing, and commitment estimates with a savings breakdown and tests.
 
 **Learned:** Cache writes, hit rates, and provider discount rules can change which model is cheapest.
 
 **Stuck on:** Browser launch is blocked by the sandbox; visual checks are still pending.
 
-**Tomorrow:** Check the results in a browser, then add routing and committed-capacity savings.
+**Tomorrow:** Check the results in a browser, then add plain-English workload input.

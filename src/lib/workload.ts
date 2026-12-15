@@ -34,6 +34,8 @@ export type Workload = {
   repeatedPrefix: number;
   batchShare: number;
   cacheHitRate?: number;
+  routingShare?: number;
+  committedCapacity?: boolean;
 };
 
 export const STORAGE_KEY = "trim:workloads:v1";
@@ -54,6 +56,8 @@ export function createWorkload(): Workload {
     repeatedPrefix: 0,
     batchShare: 0,
     cacheHitRate: DEFAULT_CACHE_HIT_RATE,
+    routingShare: 0,
+    committedCapacity: false,
   };
 }
 
@@ -83,7 +87,10 @@ export function isWorkload(value: unknown): value is Workload {
     integer("outputTokens", 1e7) &&
     integer("repeatedPrefix", 100) &&
     integer("batchShare", 100) &&
-    (value.cacheHitRate === undefined || integer("cacheHitRate", 100))
+    (value.cacheHitRate === undefined || integer("cacheHitRate", 100)) &&
+    (value.routingShare === undefined || integer("routingShare", 100)) &&
+    (value.committedCapacity === undefined ||
+      typeof value.committedCapacity === "boolean")
   );
 }
 

@@ -90,4 +90,4 @@ Run the same command for `src/lib/recommendations.test.ts`:
 | Same-model savings            | Keeps the current model while finding a batch reduction.                       |
 | Aggregate accounting          | The report chart, monthly difference, and annual total reconcile.              |
 
-There are **65 tests** in total. Routing/committed-discount tests and the two required AI-output validation tests remain pending until those features are implemented. Static-render tests do not replace checking the page in a browser.
+There are **75 tests** in total. Routing tests cover request splitting, retained-model eligibility, frontier constraints, independent cache/batch legs, zero traffic, rounding, unavailable cheaper targets, legacy drafts, and contribution totals. Commitment tests check 20% of remaining spend and monthly/annual reconciliation. Results rendering checks both routing legs and the illustrative discount label. The two required AI-output validation tests remain pending until that feature is implemented. Static-render tests do not replace checking the page in a browser.
