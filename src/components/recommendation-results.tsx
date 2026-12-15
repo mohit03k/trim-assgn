@@ -7,6 +7,8 @@ import {
 import { recommendWorkloads, type Recommendation } from "@/lib/recommendations";
 import type { Workload } from "@/lib/workload";
 import { Accordion } from "./motion";
+import { OptimizationDetails, SavingsBreakdown } from "./savings-breakdown";
+import { OPTIMIZATION_PRICING_CHECKED_AT } from "@/lib/optimization-pricing";
 
 export function RecommendationResults({ lines }: { lines: Workload[] }) {
   const report = recommendWorkloads(lines);
@@ -17,7 +19,7 @@ export function RecommendationResults({ lines }: { lines: Workload[] }) {
           A better fit for your bill.
         </h3>
         <span className="rounded-full bg-white px-4 py-2 text-xs font-medium text-ink">
-          Model changes only
+          Models + caching + batch
         </span>
       </div>
       <p className="max-w-3xl text-sm leading-6 text-body">
@@ -30,11 +32,11 @@ export function RecommendationResults({ lines }: { lines: Workload[] }) {
         <>
           <div className="mt-5 grid gap-4 sm:grid-cols-3">
             <Metric
-              label="Current / month"
+              label="Uncached baseline / month"
               value={formatCost(report.currentNanodollars)}
             />
             <Metric
-              label="With model changes / month"
+              label="With optimization / month"
               value={formatCost(report.proposedNanodollars)}
             />
             <Metric
@@ -45,8 +47,8 @@ export function RecommendationResults({ lines }: { lines: Workload[] }) {
           </div>
           <p className="mt-3 text-sm font-medium text-accent-ink">
             {report.monthlySavings > 0n
-              ? `${formatCost(report.monthlySavings)} potential monthly savings from model changes.`
-              : "Your current setup is already economical within this shortlist. No model savings found."}
+              ? `${formatCost(report.monthlySavings)} potential monthly savings from the supported changes.`
+              : "Your current setup is already economical under these assumptions. No additional savings found."}
           </p>
           {report.monthlySavings > 0n &&
             report.monthlySavings < 50_000_000_000n && (
@@ -55,6 +57,10 @@ export function RecommendationResults({ lines }: { lines: Workload[] }) {
                 time needed to evaluate and migrate.
               </p>
             )}
+          <SavingsBreakdown
+            current={report.currentNanodollars}
+            contributions={report.contributions}
+          />
         </>
       ) : (
         <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
@@ -95,15 +101,19 @@ export function RecommendationResults({ lines }: { lines: Workload[] }) {
             input limits are checked separately.
           </p>
           <p>
-            Eligible models are sorted by monthly list-price cost, including
-            long-prompt rates. Equal costs favor the current model, then the
-            current provider. A higher-priced option never counts as savings.
+            Eligible models are sorted by final estimated cost after supported
+            caching and batch pricing, including long-prompt rates. Equal costs
+            favor the current model, then the current provider. A higher-priced
+            option never counts as savings.
           </p>
           <p>
             Token counts are held constant across models. Tokenizers, reasoning
             lengths, prompt changes, migration effort, and provider policies may
-            change actual costs or suitability. Caching, batch, routing, and
-            committed discounts are not included.
+            change actual costs or suitability. Caching uses the entered
+            hit-rate assumption, with an 80% default for older drafts.
+            Optimization prices were checked {OPTIMIZATION_PRICING_CHECKED_AT}.
+            Unknown discounts are skipped. Routing and committed discounts are
+            not included.
           </p>
         </div>
       </Accordion>
@@ -155,7 +165,7 @@ function LineRecommendation({
           <span
             className={`rounded-full px-3 py-2 text-xs font-medium ${result.status === "switch" ? "bg-accent-soft text-accent-ink" : "bg-canvas-soft text-body"}`}
           >
-            {result.status === "switch"
+            {result.status === "switch" || result.status === "optimize"
               ? `Potential: ${formatCost(result.monthlySavings)} / month`
               : result.status === "keep"
                 ? "Keep current model"
@@ -190,7 +200,7 @@ function LineRecommendation({
                   Model / task tier
                 </th>
                 <th scope="col" className="px-4 py-3 text-right font-medium">
-                  Monthly cost
+                  Estimated / month
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
                   Trade-off & evidence
@@ -216,8 +226,24 @@ function LineRecommendation({
                   </th>
                   <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                     <span className="block font-medium">
-                      {formatCost(option.quote.totalNanodollars)}
+                      {formatCost(option.optimization.totalNanodollars)}
                     </span>
+                    <span className="mt-1 block text-[10px] text-body">
+                      {[
+                        option.optimization.cachingSavings > 0n
+                          ? "Caching"
+                          : "",
+                        option.optimization.batchSavings > 0n ? "Batch" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" + ") || "List price"}
+                    </span>
+                    {option.optimization.totalNanodollars !==
+                      option.quote.totalNanodollars && (
+                      <span className="mt-1 block text-[10px] text-body">
+                        {formatCost(option.quote.totalNanodollars)} list price
+                      </span>
+                    )}
                     {option.quote.longContext && (
                       <span className="mt-1 block text-[10px] text-amber-800">
                         Long-prompt rates
@@ -262,6 +288,9 @@ function LineRecommendation({
             </p>
           )}
         </div>
+      )}
+      {result.status !== "unavailable" && result.status !== "quality-gap" && (
+        <OptimizationDetails optimization={result.chosen.optimization} />
       )}
     </article>
   );

@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "format": "prettier --write src README.md BUILD_LOG.md TESTS.md PRICING_SOURCES.md MODEL_TIERS.md package.json tsconfig.json postcss.config.mjs eslint.config.mjs vitest.config.ts .github/workflows/ci.yml"
+    "format": "prettier --write src README.md BUILD_LOG.md TESTS.md PRICING_SOURCES.md MODEL_TIERS.md OPTIMIZATION_LOGIC.md package.json tsconfig.json postcss.config.mjs eslint.config.mjs vitest.config.ts .github/workflows/ci.yml"
   },
   "dependencies": {
     "lucide-react": "0.544.0",

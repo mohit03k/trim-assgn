@@ -20,7 +20,11 @@ export type CostQuote =
 
 // $1 = 1e9 nanodollars. A $1 / 1M token rate is 1,000 nanodollars
 // per token. Integer arithmetic keeps tiny requests and large volumes exact.
-function tokenCost(requests: number, tokens: number, rate: number): bigint {
+export function tokenCost(
+  requests: number,
+  tokens: number,
+  rate: number,
+): bigint {
   const nanodollarsPerToken = Math.round(rate * 1000);
   if (
     !Number.isSafeInteger(nanodollarsPerToken) ||

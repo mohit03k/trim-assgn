@@ -24,10 +24,10 @@ Every cell below is an authored judgment based on the source in its row and the 
 | OpenAI / GPT-6.3 Astra        |    3 |                           3 |             3 |    3 |         3 |      3 | [Model docs](https://developers.openai.com/api/docs/models/gpt-6.3-astra)      |
 | OpenAI / GPT-6.2 Sol          |    2 |                           2 |             2 |    2 |         2 |      2 | [Model docs](https://developers.openai.com/api/docs/models/gpt-6.2-sol)        |
 | OpenAI / GPT-6 Luna           |    1 |                           2 |             1 |    1 |         1 |      0 | [Model docs](https://developers.openai.com/api/docs/models/gpt-6-luna)         |
-| Anthropic / Claude Fable 5.2  |    3 |                           3 |             3 |    3 |         3 |      3 | [Model docs](https://platform.claude.com/docs/en/models/fable-5-2/overview)        |
-| Anthropic / Claude Opus 5.5   |    3 |                           3 |             3 |    3 |         3 |      3 | [Model docs](https://platform.claude.com/docs/en/models/opus-5-5/overview)        |
-| Anthropic / Claude Sonnet 5.5 |    2 |                           2 |             2 |    2 |         2 |      2 | [Model docs](https://platform.claude.com/docs/en/models/sonnet-5-5/overview)        |
-| Anthropic / Claude Haiku 5.5  |    1 |                           2 |             1 |    1 |         1 |      0 | [Model docs](https://platform.claude.com/docs/en/models/haiku-5-5/overview)        |
+| Anthropic / Claude Fable 5.2  |    3 |                           3 |             3 |    3 |         3 |      3 | [Model docs](https://platform.claude.com/docs/en/models/fable-5-2/overview)    |
+| Anthropic / Claude Opus 5.5   |    3 |                           3 |             3 |    3 |         3 |      3 | [Model docs](https://platform.claude.com/docs/en/models/opus-5-5/overview)     |
+| Anthropic / Claude Sonnet 5.5 |    2 |                           2 |             2 |    2 |         2 |      2 | [Model docs](https://platform.claude.com/docs/en/models/sonnet-5-5/overview)   |
+| Anthropic / Claude Haiku 5.5  |    1 |                           2 |             1 |    1 |         1 |      0 | [Model docs](https://platform.claude.com/docs/en/models/haiku-5-5/overview)    |
 | Google / Gemini 4 Carbon      |    3 |                           3 |             3 |    3 |         3 |      3 | [Model docs](https://aistudio.google.com/docs/models/gemini-4-carbon)          |
 | Google / Gemini 4 Neon        |    3 |                           3 |             3 |    3 |         3 |      3 | [Model docs](https://aistudio.google.com/docs/models/gemini-4-neon)            |
 | Google / Gemini 4 Hydrogen    |    2 |                           2 |             2 |    2 |         2 |      2 | [Model docs](https://aistudio.google.com/docs/models/gemini-4-hydrogen)        |
@@ -77,11 +77,11 @@ Recommendations currently cover up to **8,192 billed output tokens per request**
 1. Require a valid, priced baseline and a reviewed current-model profile.
 2. Withhold recommendations if the entered request is outside the current model's reviewed size budget.
 3. Filter candidates by task tier, quality requirement, and reviewed size budgets.
-4. Recalculate each candidate's full monthly cost using its own rates and prompt-length thresholds.
+4. Recalculate each candidate's full monthly cost using its own rates and prompt-length thresholds, then apply supported caching and batch plans as documented in [OPTIMIZATION_LOGIC.md](OPTIMIZATION_LOGIC.md).
 5. Sort by cost. Prefer the current model on ties, then the current provider, then a stable provider/model ID ordering.
-6. Show at most three eligible options; retain the current model when it is already cheapest.
+6. Show at most three eligible options, ranked by final estimated cost. Retain the current model when it is already cheapest; it can still receive caching or batch suggestions.
 7. Claim savings only for a strictly cheaper eligible alternative. If the current model misses the quality tier and eligible alternatives cost the same or more, flag a quality gap rather than claiming efficiency.
 
-Annual savings equal monthly savings × 12. A combined estimate is displayed only if every line has a priced, compatible comparison without a quality gap. Incomplete lines never become zero-cost workloads. Caching, batching, routing, and committed discounts are not applied in this increment, so model savings cannot include those levers twice.
+Annual savings equal monthly savings × 12. A combined estimate is displayed only if every line has a priced, compatible comparison without a quality gap. Incomplete lines never become zero-cost workloads. Model, caching, and batch contributions reconcile to the same final cost; only discounts used by the selected plan receive credit. Routing and committed discounts remain pending.
 
 Cross-provider comparisons hold token counts constant. Different tokenizers, reasoning output lengths, prompts, provider terms, and migration work can change real costs and suitability. The app leaves the original workloads untouched; a recommendation does not migrate anything.

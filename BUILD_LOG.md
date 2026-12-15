@@ -16,10 +16,10 @@
 
 **Hours worked:** To record.
 
-**Shipped today:** Revamped the UI with oat surfaces, amber buttons, a separate results view, and transitions-dev animations.
+**Shipped today:** Refined the UI and added caching/batch estimates, a savings breakdown, and regression tests.
 
-**Learned:** A separate comparison view gives the results more room.
+**Learned:** Cache writes, hit rates, and provider discount rules can change which model is cheapest.
 
-**Stuck on:** Browser launch is blocked by the sandbox; visual checks are still pending. Lint, type checks, 41 tests, and the build pass.
+**Stuck on:** Browser launch is blocked by the sandbox; visual checks are still pending.
 
-**Tomorrow:** Check desktop and mobile layouts, then add caching and batch savings.
+**Tomorrow:** Check the results in a browser, then add routing and committed-capacity savings.

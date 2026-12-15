@@ -9,16 +9,25 @@ import {
   type ModelProfile,
   type TaskTier,
 } from "./model-tiers";
+import {
+  calculateOptimizedCost,
+  type OptimizedQuote,
+} from "./optimization-engine";
 import type { Workload } from "./workload";
 
 type PricedQuote = Extract<CostQuote, { status: "priced" }>;
 export type ModelOption = {
   quote: PricedQuote;
+  optimization: OptimizedQuote;
   profile: ModelProfile;
   tier: TaskTier;
   isCurrent: boolean;
 };
-
+export type SavingsContributions = {
+  modelChange: bigint;
+  caching: bigint;
+  batch: bigint;
+};
 export type Recommendation =
   | {
       status: "unavailable";
@@ -27,13 +36,14 @@ export type Recommendation =
       monthlySavings: bigint;
     }
   | {
-      status: "switch" | "keep" | "quality-gap";
+      status: "switch" | "optimize" | "keep" | "quality-gap";
       reason: string;
       baseline: PricedQuote;
       chosen: ModelOption;
       options: ModelOption[];
       requiredTier: TaskTier;
       monthlySavings: bigint;
+      contributions: SavingsContributions;
     };
 
 function unavailable(reason: string): Recommendation {
@@ -61,25 +71,27 @@ export function recommendModels(line: Workload): Recommendation {
     const profile = profileFor(model);
     if (
       !profile ||
-      profile.tiers[line.task] < requiredTier ||
+      (profile.tiers[line.task] ?? 0) < requiredTier ||
       !fitsProfile(line, profile)
     )
       continue;
-    const quote = calculateCurrentCost({
+    const optimization = calculateOptimizedCost({
       ...line,
       provider: model.provider,
       model: model.id,
     });
-    if (quote.status !== "priced") continue;
+    if (optimization.status !== "priced") continue;
     candidates.push({
-      quote,
+      quote: optimization.list,
+      optimization,
       profile,
       tier: profile.tiers[line.task],
       isCurrent: model.provider === line.provider && model.id === line.model,
     });
   }
   candidates.sort((a, b) => {
-    const difference = a.quote.totalNanodollars - b.quote.totalNanodollars;
+    const difference =
+      a.optimization.totalNanodollars - b.optimization.totalNanodollars;
     if (difference !== 0n) return difference < 0n ? -1 : 1;
     if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1;
     const sameProviderA = a.quote.model.provider === line.provider;
@@ -89,7 +101,6 @@ export function recommendModels(line: Workload): Recommendation {
     const keyB = `${b.quote.model.provider}:${b.quote.model.id}`;
     return keyA < keyB ? -1 : keyA > keyB ? 1 : 0;
   });
-
   const options = candidates.slice(0, 3);
   const chosen = options[0];
   if (!chosen)
@@ -97,37 +108,36 @@ export function recommendModels(line: Workload): Recommendation {
       "No reviewed model fits this task, quality requirement, and request size.",
     );
   const monthlySavings =
-    baseline.totalNanodollars - chosen.quote.totalNanodollars;
+    baseline.totalNanodollars - chosen.optimization.totalNanodollars;
+  const contributions = {
+    modelChange: baseline.totalNanodollars - chosen.quote.totalNanodollars,
+    caching: chosen.optimization.cachingSavings,
+    batch: chosen.optimization.batchSavings,
+  };
+  const common = { baseline, chosen, options, requiredTier, contributions };
   if (monthlySavings > 0n)
     return {
-      status: "switch",
-      baseline,
-      chosen,
-      options,
-      requiredTier,
+      ...common,
+      status: chosen.isCurrent ? "optimize" : "switch",
       monthlySavings,
-      reason: `${chosen.quote.model.name} is the lowest-cost eligible ${tierNames[chosen.tier].toLowerCase()} option for ${line.task.toLowerCase()} in this catalog.`,
+      reason: chosen.isCurrent
+        ? "Keep your current model and apply the supported caching or batch changes shown below."
+        : `${chosen.quote.model.name} has the lowest estimated cost among eligible ${tierNames[chosen.tier].toLowerCase()} options for ${line.task.toLowerCase()}, after supported caching and batch pricing.`,
     };
   if (currentProfile.tiers[line.task] < requiredTier)
     return {
+      ...common,
       status: "quality-gap",
-      baseline,
-      chosen,
-      options,
-      requiredTier,
       monthlySavings: 0n,
       reason:
         "Your current model is below the selected task tier. Eligible options cost the same or more; no savings are claimed.",
     };
   return {
+    ...common,
     status: "keep",
-    baseline,
-    chosen,
-    options,
-    requiredTier,
     monthlySavings: 0n,
     reason:
-      "Your current model is already a lowest-cost eligible option for these requirements in this catalog.",
+      "Your current model is already a lowest-cost eligible option under these assumptions. No additional savings found.",
   };
 }
 
@@ -137,7 +147,9 @@ export function recommendWorkloads(lines: Workload[]) {
     recommendation: recommendModels(line),
   }));
   const covered = results.flatMap(({ recommendation }) =>
-    recommendation.status === "switch" || recommendation.status === "keep"
+    recommendation.status === "switch" ||
+    recommendation.status === "optimize" ||
+    recommendation.status === "keep"
       ? [recommendation]
       : [],
   );
@@ -146,12 +158,20 @@ export function recommendWorkloads(lines: Workload[]) {
     0n,
   );
   const proposedNanodollars = covered.reduce(
-    (total, result) => total + result.chosen.quote.totalNanodollars,
+    (total, result) => total + result.chosen.optimization.totalNanodollars,
     0n,
   );
   const monthlySavings = covered.reduce(
     (total, result) => total + result.monthlySavings,
     0n,
+  );
+  const contributions = covered.reduce(
+    (total, result) => ({
+      modelChange: total.modelChange + result.contributions.modelChange,
+      caching: total.caching + result.contributions.caching,
+      batch: total.batch + result.contributions.batch,
+    }),
+    { modelChange: 0n, caching: 0n, batch: 0n },
   );
   return {
     results,
@@ -161,5 +181,6 @@ export function recommendWorkloads(lines: Workload[]) {
     proposedNanodollars,
     monthlySavings,
     annualSavings: monthlySavings * 12n,
+    contributions,
   };
 }

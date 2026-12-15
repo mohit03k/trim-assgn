@@ -1,6 +1,12 @@
 import { Layers3, SlidersHorizontal, Trash2 } from "lucide-react";
 import type { RefObject } from "react";
-import { providers, qualities, tasks, type Workload } from "@/lib/workload";
+import {
+  DEFAULT_CACHE_HIT_RATE,
+  providers,
+  qualities,
+  tasks,
+  type Workload,
+} from "@/lib/workload";
 import { ModelPicker } from "./model-picker";
 import { Accordion } from "./motion";
 
@@ -153,13 +159,13 @@ export function WorkloadEditor({
         className="mt-6 border-t border-line pt-1 text-sm"
         title={
           <span className="flex items-center gap-2">
-            <SlidersHorizontal size={17} /> Caching & batch opportunities
+            <SlidersHorizontal size={17} /> Caching & batch savings
           </span>
         }
       >
         <p className="mb-5 text-xs leading-5 text-body">
-          Add these for the next optimization step. Today’s comparison uses
-          model changes only.
+          Estimate how often input can be reused and how much traffic can wait.
+          Cache hits are an assumption, not a guarantee.
         </p>
         <div className="space-y-5">
           <Range
@@ -167,6 +173,12 @@ export function WorkloadEditor({
             value={line.repeatedPrefix}
             description="Input shared across requests, such as a system prompt."
             onChange={(value) => onChange({ repeatedPrefix: value })}
+          />
+          <Range
+            label="Expected cache hit rate"
+            value={line.cacheHitRate ?? DEFAULT_CACHE_HIT_RATE}
+            description="Share of requests expected to reuse the repeated prefix. Defaults to 80%; lower this for infrequent requests or changing prompts. Cold writes are still counted."
+            onChange={(value) => onChange({ cacheHitRate: value })}
           />
           <Range
             label="Requests that can wait"

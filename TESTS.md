@@ -48,17 +48,46 @@ Run the same command for `src/lib/recommendations.test.ts`:
 | Unpriced and invalid inputs   | Unknown models, unsupported prices, and invalid workloads receive no fabricated comparison.         |
 | Zero traffic                  | Zero requests cause no savings or unnecessary model switch.                                         |
 | Incomplete report             | Unpriced lines and quality gaps prevent a combined savings estimate.                                |
-| Lever isolation               | Model-only savings do not include caching or batching opportunities.                                |
+| Baseline preservation         | The uncached baseline stays unchanged while supported optimizations affect the final estimate.      |
 | Pure calculation              | Workloads are unchanged and repeated calculations produce the same results.                         |
 | Cross-policy invariants       | Every catalog model, task, and quality combination maintains eligibility and accounting identities. |
 | Tier coverage                 | Every priced model has a source and a valid placement for each task.                                |
 
 `src/components/recommendation-results.test.tsx` renders the results without a browser:
 
-| Test                     | Coverage                                                    |
-| ------------------------ | ----------------------------------------------------------- |
-| Complete comparison      | Shows annual/monthly savings, trade-offs, and source links. |
-| Incomplete comparison    | Hides combined metrics when a workload has no price.        |
-| Quality-gap presentation | Does not describe an underqualified setup as economical.    |
+| Test                     | Coverage                                                           |
+| ------------------------ | ------------------------------------------------------------------ |
+| Complete comparison      | Shows annual/monthly savings, trade-offs, and source links.        |
+| Incomplete comparison    | Hides combined metrics when a workload has no price.               |
+| Quality-gap presentation | Does not describe an underqualified setup as economical.           |
+| Optimization assumptions | Displays the caching/batch breakdown and cache-hit assumptions.    |
+| Increased list cost      | Shows extra model list-price spend as an added cost, not a saving. |
 
-There are **41 tests** in total. Tests for interacting caching/batch/routing levers and the two required AI-output validation tests remain pending until those features are implemented. Static-render tests do not replace checking the page in a browser.
+`src/lib/optimization-engine.test.ts` adds 22 tests:
+
+| Test                          | Coverage                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| Cache components              | Charges variable input, reads, writes, and output once each.                   |
+| No double-counting            | Verifies the exact combined caching/batch total against a hand-worked example. |
+| Batch share                   | Discounts only the requests that can wait.                                     |
+| Traffic pools                 | Real-time and delayed requests are disjoint and reconcile to total volume.     |
+| Low reuse                     | Skips caching when writes make it more expensive.                              |
+| Cold start                    | A requested 100% hit rate still includes initial misses.                       |
+| Prefix thresholds             | Checks minimum eligible prefix lengths at the boundary.                        |
+| Cache blocks                  | Rounds Mistral prefixes down to whole 64-token blocks.                         |
+| Long-context rates            | Uses the correct OpenAI and Haiku read/write rates above pricing thresholds.   |
+| Google tail                   | Keeps the trailing recomputed window uncached.                                 |
+| Google stacking               | Applies verified cached rates on the batch tier.                               |
+| Exclusive cache plan          | Uses cache-only when it is cheaper than non-stacking batch.                    |
+| Exclusive batch plan          | Gives no caching credit when the final delayed plan uses batch alone.          |
+| Unknown prices                | Does not invent unpublished cache or batch discounts.                          |
+| DeepSeek prefix units         | Leaves two initial misses for a new common prefix.                             |
+| Legacy drafts                 | Restores older drafts with the 80% assumption; rejects invalid hit rates.      |
+| Whole requests / zero traffic | Floors partial batch requests and handles empty traffic.                       |
+| Catalog extremes              | Every model stays bounded and reconciled at 0%/100% settings.                  |
+| Ranking                       | Selects by optimized cost even when list-price rankings differ.                |
+| Signed contribution           | Shows a higher list price as a negative model contribution.                    |
+| Same-model savings            | Keeps the current model while finding a batch reduction.                       |
+| Aggregate accounting          | The report chart, monthly difference, and annual total reconcile.              |
+
+There are **65 tests** in total. Routing/committed-discount tests and the two required AI-output validation tests remain pending until those features are implemented. Static-render tests do not replace checking the page in a browser.

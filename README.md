@@ -23,7 +23,7 @@ npm start
 
 Drafts are stored in localStorage on the current device. Nothing is sent to a backend in this version. Model prices are a checked-in snapshot covering six providers; sources, exceptions, and assumptions are listed in [PRICING_SOURCES.md](PRICING_SOURCES.md).
 
-The calculator estimates uncached text costs at standard global list prices, including the catalog's long-prompt pricing thresholds. It shortlists up to three eligible models per workload using sourced task tiers, quality preferences, and reviewed request sizes, then shows potential monthly and annual model savings. See [MODEL_TIERS.md](MODEL_TIERS.md) for the policy and its limitations. Caching, batch, routing, and committed discounts come later. Old model IDs stay intact and remain unpriced until a verified catalog model is selected.
+The calculator estimates an uncached list-price baseline, then compares eligible models with supported caching and batch rates. Repeated-prefix share, an editable cache-hit assumption, and batch-eligible traffic determine the estimate. Results show up to three options, monthly/annual savings, and each lever's contribution. See [MODEL_TIERS.md](MODEL_TIERS.md) for eligibility and [OPTIMIZATION_LOGIC.md](OPTIMIZATION_LOGIC.md) for the math and assumptions. Routing and committed discounts come later. Old model IDs stay intact and remain unpriced until a verified catalog model is selected.
 
 ## Decisions
 

@@ -33,10 +33,12 @@ export type Workload = {
   quality: (typeof qualities)[number];
   repeatedPrefix: number;
   batchShare: number;
+  cacheHitRate?: number;
 };
 
 export const STORAGE_KEY = "trim:workloads:v1";
 export const MAX_WORKLOADS = 20;
+export const DEFAULT_CACHE_HIT_RATE = 80;
 
 export function createWorkload(): Workload {
   return {
@@ -51,6 +53,7 @@ export function createWorkload(): Workload {
     quality: "Good enough is fine",
     repeatedPrefix: 0,
     batchShare: 0,
+    cacheHitRate: DEFAULT_CACHE_HIT_RATE,
   };
 }
 
@@ -79,7 +82,8 @@ export function isWorkload(value: unknown): value is Workload {
     integer("inputTokens", 1e7) &&
     integer("outputTokens", 1e7) &&
     integer("repeatedPrefix", 100) &&
-    integer("batchShare", 100)
+    integer("batchShare", 100) &&
+    (value.cacheHitRate === undefined || integer("cacheHitRate", 100))
   );
 }
 

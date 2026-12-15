@@ -48,4 +48,53 @@ describe("recommendation results", () => {
     expect(html).not.toContain("already economical");
     expect(html).not.toContain("Potential savings / year");
   });
+
+  it("shows the caching/batch calculation and editable-hit-rate assumptions", () => {
+    const html = renderToStaticMarkup(
+      <RecommendationResults
+        lines={[
+          {
+            ...createWorkload(),
+            provider: "Anthropic",
+            model: "claude-haiku-5-5",
+            task: "Classification / extraction",
+            requests: 100,
+            inputTokens: 2000,
+            outputTokens: 1000,
+            repeatedPrefix: 50,
+            batchShare: 100,
+            cacheHitRate: 80,
+          },
+        ]}
+      />,
+    );
+    expect(html).toContain("Where the savings come from");
+    expect(html).toContain("After caching");
+    expect(html).toContain("After batch");
+    expect(html).toContain("Assumed cache hit rate");
+    expect(html).toContain("Caching source");
+    expect(html).toContain("Batch source");
+    expect(html).toContain("Keep your current model");
+  });
+
+  it("labels extra list-price spend instead of presenting it as a model saving", () => {
+    const html = renderToStaticMarkup(
+      <RecommendationResults
+        lines={[
+          {
+            ...createWorkload(),
+            provider: "DeepSeek",
+            model: "deepseek-flash",
+            requests: 10000,
+            inputTokens: 1000,
+            outputTokens: 500,
+            batchShare: 100,
+          },
+        ]}
+      />,
+    );
+    expect(html).toContain("Adds $8.50");
+    expect(html).toContain("$8.75");
+    expect(html).toContain("extra list cost is shown");
+  });
 });

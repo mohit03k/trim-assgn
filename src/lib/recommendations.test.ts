@@ -225,15 +225,23 @@ describe("model recommendations", () => {
     expect(recommendWorkloads([]).complete).toBe(false);
   });
 
-  it("does not apply caching or batch opportunities to model-only savings", () => {
+  it("preserves the uncached baseline while applying supported optimizations", () => {
     const normal = reviewed(workload());
     const withLevers = reviewed(
       workload({ repeatedPrefix: 100, batchShare: 100 }),
     );
-    expect(withLevers.monthlySavings).toBe(normal.monthlySavings);
-    expect(withLevers.chosen.quote.totalNanodollars).toBe(
-      normal.chosen.quote.totalNanodollars,
+    expect(withLevers.baseline.totalNanodollars).toBe(
+      normal.baseline.totalNanodollars,
     );
+    expect(withLevers.chosen.optimization.totalNanodollars).toBe(
+      3_648_000_000n,
+    );
+    expect(withLevers.monthlySavings).toBe(176_352_000_000n);
+    expect(
+      withLevers.contributions.modelChange +
+        withLevers.contributions.caching +
+        withLevers.contributions.batch,
+    ).toBe(withLevers.monthlySavings);
   });
 
   it("leaves the entered workload unchanged and produces deterministic comparisons", () => {
