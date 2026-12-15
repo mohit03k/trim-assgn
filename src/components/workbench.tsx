@@ -163,8 +163,11 @@ export function Workbench() {
       </header>
 
       <main>
-        <section aria-labelledby="hero-title" className="bg-canvas-soft">
-          <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1.3fr_1fr] lg:px-12">
+        <section
+          aria-labelledby="hero-title"
+          className="hero-grid relative isolate overflow-hidden bg-canvas-soft"
+        >
+          <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1.3fr_1fr] lg:px-12">
             <TextReveal>
               <p className="eyebrow t-stagger-line t-stagger-line--1 mb-6">
                 Big ideas. Smaller API bills.
