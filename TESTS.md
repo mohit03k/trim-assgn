@@ -90,7 +90,7 @@ Run the same command for `src/lib/recommendations.test.ts`:
 | Same-model savings            | Keeps the current model while finding a batch reduction.                       |
 | Aggregate accounting          | The report chart, monthly difference, and annual total reconcile.              |
 
-There are **100 tests** in total. Routing tests cover request splitting, retained-model eligibility, frontier constraints, independent cache/batch legs, zero traffic, rounding, unavailable cheaper targets, legacy drafts, and contribution totals. Commitment tests check 20% of remaining spend and monthly/annual reconciliation. Results rendering checks both routing legs and the illustrative discount label. The required AI-output validation coverage is now implemented, including invalid counts/types, missing/extra fields, and inference markers. Static-render tests do not replace checking the page in a browser.
+There are **123 tests** in total. Routing tests cover request splitting, retained-model eligibility, frontier constraints, independent cache/batch legs, zero traffic, rounding, unavailable cheaper targets, legacy drafts, and contribution totals. Commitment tests check 20% of remaining spend and monthly/annual reconciliation. Results rendering checks both routing legs and the illustrative discount label. The required AI-output validation coverage is now implemented, including invalid counts/types, missing/extra fields, and inference markers. Static-render tests do not replace checking the page in a browser.
 
 AI intake tests run with the same `npm test` command and do not need provider credentials:
 
@@ -102,3 +102,14 @@ AI intake tests run with the same `npm test` command and do not need provider cr
 | `src/app/api/intake/route.test.ts`       |     7 | Successful extraction with no costs or key exposure; disabled/missing key fallback; input/body/origin limits; rate/budget 429s; store failures; safe timeout/invalid-output messages; trusted-header handling.            |
 
 Groq and Redis calls are mocked. These tests verify the contract and admission behavior, not live extraction accuracy, provider schema support, or actual Redis execution. No real descriptions or API keys are used in CI. Browser review/edit/apply, cancellation, keyboard focus, responsive layout, and a real Groq extraction must still be checked outside this restricted environment.
+
+Saved-report tests also run with `npm test`:
+
+| File                                  | Tests | Coverage                                                                                                                                                                                                                                                  |
+| ------------------------------------- | ----: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/saved-report.test.ts`        |     7 | Server-computed totals and name/ID redaction; exact BigInt/routing round-trip; signed contributions; frozen pricing/source context; incomplete/zero-savings cases; rejected totals/contact fields and malformed inputs; corrupted snapshots and versions. |
+| `src/lib/server/report-store.test.ts` |     6 | Real SQLite persistence across connections and duplicate protection; unknown/invalid IDs; concurrent rate admission and window reset; production/partial-config failure; parameterized Turso requests/connection closing; remote errors.                  |
+| `src/app/api/reports/route.test.ts`   |     6 | Safe creation/public path; rejected totals/contact fields, oversized bodies, and origins; incomplete comparisons; rate limits; private retryable database failures; trusted-header handling.                                                              |
+| `src/app/report/[id]/page.test.tsx`   |     4 | Rendering frozen totals with live calculation/policy lookups disabled; saved policy rates on routing legs; private-name-free share metadata; missing reports return 404.                                                                                  |
+
+SQLite tests create and remove their own temporary files. They verify actual persistence without API keys or network access. Turso HTTP calls are mocked, so a live cloud connection still needs verification. Browser save/copy/open behavior and responsive layout remain manual checks because this environment blocks Chromium/local server startup. Email and dynamic OG-image tests will be added with those features.

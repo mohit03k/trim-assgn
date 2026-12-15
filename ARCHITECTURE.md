@@ -1,30 +1,56 @@
 # Architecture
 
-Trim uses Next.js, React, TypeScript, and Tailwind CSS. The calculator runs in the browser; a small Next.js route handles plain-English extraction. No separate Node.js service is needed. TypeScript keeps workload and recommendation contracts shared; Tailwind keeps the existing responsive design consistent.
+## Stack
+
+- **Next.js + React:** UI, API routes, and public report pages in one app.
+- **TypeScript + Zod:** shared types and validation for inputs and AI responses.
+- **Tailwind CSS:** responsive styling near the components.
+- **SQLite / Turso:** local report storage and persistent production storage.
+
+Next.js handles the server work, so a separate backend is not needed.
+
+## Data flow
 
 ```mermaid
 flowchart TD
-  Description[User description] --> Route[POST /api/intake: origin, size, schema checks]
-  Route --> Guard[Atomic Redis admission: IP rate and daily budget]
-  Guard --> Groq[Groq: strict JSON Schema extraction]
-  Groq --> Validate[Server Zod validation]
-  Validate --> Review[Editable review: inferred and missing values]
-  Review -->|Explicit confirmation| Draft[Browser workload draft]
+  Description[Workload description] --> API[Next.js API: validate and check limits]
+  API --> Groq[Groq: extract fields]
+  Groq --> Review[Validate, review, and edit]
+  Review --> Draft[Confirmed workload]
   Manual[Manual form] --> Draft
-  Draft --> Baseline[Deterministic list-price cost engine]
-  Draft --> Optimize[Deterministic eligibility and savings engine]
-  Baseline --> Results[Monthly/annual results and contributions]
-  Optimize --> Results
-  Draft <--> LocalStorage[Device localStorage]
-  Route -->|Failure or disabled| Manual
+  Draft <--> LocalStorage[Device draft]
+  Draft --> Engine[Cost and recommendation engine]
+  Engine --> Results[Costs, options, and savings]
+  Results -->|Save| Server[Validate and recalculate on server]
+  Server --> DB[SQLite / Turso]
+  DB --> Report[Public report link]
 ```
 
-Only the description is sent to Groq, not an existing draft or conversation history. The server returns validated fields without prices or recommendations. Unknown required inputs remain null. Review labels extracted, inferred, missing, edited, and default values; explicit confirmation replaces the draft. Pricing starts only after that application. Cancelling, discarding, invalid output, missing keys, and timeouts preserve manual entry.
+AI extracts fields only. Missing values stay blank, and inferred values are marked for review. Users confirm the fields before calculation. Pricing, model eligibility, and savings use deterministic code. Manual entry works when AI is disabled or fails.
 
-The default extraction model is Groq's Qwen 3.8 27B preview, with reasoning disabled. The reviewed production alternative is GPT-OSS 20B on Groq with low reasoning effort. Both support strict JSON Schema; Zod validates again rather than trusting the provider. Schema generation and runtime validation share one definition. Exact prompts and the generated schema are in [PROMPTS.md](PROMPTS.md).
+## Saved reports
 
-Cost/latency are bounded by 4,000 input characters, five extracted lines, 4,096 completion tokens, a 20-second provider timeout, no automatic retries, and fixed reviewed model choices. Production requires a shared Redis REST store: an atomic script checks the five-per-ten-minute IP limit and reserves $0.13 from a $5 UTC-day allowance per dedicated API key before a paid call. Failed attempts keep their reservation. Redis outages or missing configuration disable AI intake before spending; manual entry continues. Development-only counters live in process memory and reset on restart. See [README.md](README.md) for deployment, proxy-header, rate, and pricing assumptions.
+- Drafts stay on the device until the user saves a report.
+- Saving captures usage, results, prices, assumptions, sources, and calculation version.
+- Public pages use that snapshot, so later price updates do not change old reports.
+- Workload names and original draft IDs are removed. Contact fields are rejected.
+- Random report IDs give each report a public link. Anyone with the link can view it.
+- Production requires Turso; database failures leave local drafts and results usable.
 
-Redis contains budget counters and hashed identifiers, not descriptions or extracted workloads. Application code does not log descriptions, keys, or raw provider errors. Browser drafts remain local. There is currently no report database, email delivery, lead capture, or public report URL; those assignment features remain to be built.
+## Cost and request limits
 
-At 10,000 reports per day, keep the deterministic engine in the browser, move persisted reports/leads into a managed database, and queue email separately. Retain shared atomic admission and add observability without logging descriptions. Cache the static model catalog. The current 38-attempt daily AI allowance intentionally cannot serve that volume: increase a measured budget or retain manual entry after the cap, and load-test both provider rate limits and Redis. Add a small labeled live extraction evaluation set before changing the model or prompt. Report sharing needs public/private data separation and OG metadata, rather than exposing local drafts.
+- Intake: 4,000 characters, five workloads, 4,096 output tokens, and a 20-second timeout. No automatic retries.
+- Production Redis checks request limits and reserves $0.13 per attempt against a $5 UTC-day budget, allowing up to 38 attempts. 
+  Failed calls keep their reservation.
+- Intake and report saving each allow five attempts per trusted IP per ten minutes. Without a trusted proxy header, callers share one bucket.
+- Missing or unavailable production Redis disables AI intake. Local development counters reset on restart.
+
+Full setup and budget assumptions are in [README.md](README.md). The prompt and output schema are in [PROMPTS.md](PROMPTS.md).
+
+## At 10,000 reports a day
+
+Keep calculations in the browser, load-test Turso and Redis, and queue email separately. Measure AI usage before increasing its budget; 
+the current allowance cannot support that volume. Keep future contact records separate from public reports and monitor failures without 
+logging descriptions or keys.
+
+Email delivery, lead capture, and a dynamic social preview image are still pending.

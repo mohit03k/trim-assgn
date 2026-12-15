@@ -23,3 +23,15 @@
 **Stuck on:** Browser launch is blocked by the sandbox; visual checks are still pending.
 
 **Tomorrow:** Try intake with a real API key, check the UI, then add report saving.
+
+## Day 3 — 2026-12-16
+
+**Hours worked:** To record.
+
+**Shipped today:** Added saved reports and public links with frozen pricing, privacy checks, and persistence tests.
+
+**Learned:** Old reports need their own prices and assumptions to stay consistent.
+
+**Stuck on:** Browser and live Turso checks are still pending in this environment.
+
+**Tomorrow:** Add report email delivery and a social preview image.

@@ -12,3 +12,6 @@ coverage/
 .agents/
 .codex/
 .aws/
+
+# Local report database and SQLite journal files.
+.data/

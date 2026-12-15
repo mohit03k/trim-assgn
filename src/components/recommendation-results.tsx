@@ -1,3 +1,4 @@
+import type { ReportContext } from "@/lib/saved-report";
 import { formatCost } from "@/lib/cost-engine";
 import {
   REVIEWED_OUTPUT_LIMIT,
@@ -10,8 +11,16 @@ import { Accordion } from "./motion";
 import { OptimizationDetails, SavingsBreakdown } from "./savings-breakdown";
 import { OPTIMIZATION_PRICING_CHECKED_AT } from "@/lib/optimization-pricing";
 
-export function RecommendationResults({ lines }: { lines: Workload[] }) {
-  const report = recommendWorkloads(lines);
+export function RecommendationResults({
+  lines,
+  reportSnapshot,
+  context,
+}: {
+  lines: Workload[];
+  reportSnapshot?: ReturnType<typeof recommendWorkloads>;
+  context?: ReportContext;
+}) {
+  const report = reportSnapshot ?? recommendWorkloads(lines);
   return (
     <section aria-label="Model recommendations" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -77,6 +86,7 @@ export function RecommendationResults({ lines }: { lines: Workload[] }) {
             line={lines[index]}
             index={index}
             result={recommendation}
+            context={context}
           />
         ))}
       </div>
@@ -91,14 +101,16 @@ export function RecommendationResults({ lines }: { lines: Workload[] }) {
             requires tier 1. Multi-step agents always require at least tier 2.
             Unrated tasks are excluded. Tiers reflect our conservative
             interpretation of the linked provider documentation, checked{" "}
-            {TIERS_CHECKED_AT}.
+            {context?.tiersCheckedAt ?? TIERS_CHECKED_AT}.
           </p>
           <p>
             Only reviewed request sizes are compared, with at most{" "}
-            {REVIEWED_OUTPUT_LIMIT.toLocaleString("en-US")} billed output
-            tokens. This is a comparison limit, not a claim about each model’s
-            maximum output. Context limits include input and output; OpenAI
-            input limits are checked separately.
+            {(
+              context?.reviewedOutputLimit ?? REVIEWED_OUTPUT_LIMIT
+            ).toLocaleString("en-US")}{" "}
+            billed output tokens. This is a comparison limit, not a claim about
+            each model’s maximum output. Context limits include input and
+            output; OpenAI input limits are checked separately.
           </p>
           <p>
             Eligible models are sorted by final estimated cost after supported
@@ -111,12 +123,13 @@ export function RecommendationResults({ lines }: { lines: Workload[] }) {
             lengths, prompt changes, migration effort, and provider policies may
             change actual costs or suitability. Caching uses the entered
             hit-rate assumption, with an 80% default for older drafts.
-            Optimization prices were checked {OPTIMIZATION_PRICING_CHECKED_AT}.
-            Unknown discounts are skipped. Routing keeps the unselected share on
-            your current model and never adds a full-model replacement discount.
-            Both legs keep the selected task tier. An optional Meterline
-            commitment assumes 20% off the remaining optimized bill; this is an
-            illustrative offer, not verified contract pricing.
+            Optimization prices were checked{" "}
+            {context?.optimizationsCheckedAt ?? OPTIMIZATION_PRICING_CHECKED_AT}
+            . Unknown discounts are skipped. Routing keeps the unselected share
+            on your current model and never adds a full-model replacement
+            discount. Both legs keep the selected task tier. An optional
+            Meterline commitment assumes 20% off the remaining optimized bill;
+            this is an illustrative offer, not verified contract pricing.
           </p>
         </div>
       </Accordion>
@@ -153,11 +166,15 @@ function LineRecommendation({
   line,
   index,
   result,
+  context,
 }: {
   line: Workload;
   index: number;
   result: Recommendation;
+  context?: ReportContext;
 }) {
+  const savedPolicy = (provider: string, model: string) =>
+    context ? (context.policies[`${provider}:${model}`] ?? {}) : undefined;
   return (
     <article className="overflow-hidden rounded-3xl bg-white">
       <div className="p-5 sm:p-7">
@@ -333,16 +350,32 @@ function LineRecommendation({
               <p className="px-5 text-xs font-medium sm:px-7">
                 Routed share · {result.chosen.quote.model.name}
               </p>
-              <OptimizationDetails optimization={result.chosen.routing.easy} />
+              <OptimizationDetails
+                optimization={result.chosen.routing.easy}
+                policy={savedPolicy(
+                  result.chosen.quote.model.provider,
+                  result.chosen.quote.model.id,
+                )}
+              />
               <p className="px-5 py-3 text-xs font-medium sm:px-7">
                 Retained share · {result.baseline.model.name}
               </p>
               <OptimizationDetails
                 optimization={result.chosen.routing.retained}
+                policy={savedPolicy(
+                  result.baseline.model.provider,
+                  result.baseline.model.id,
+                )}
               />
             </>
           ) : (
-            <OptimizationDetails optimization={result.chosen.optimization} />
+            <OptimizationDetails
+              optimization={result.chosen.optimization}
+              policy={savedPolicy(
+                result.chosen.quote.model.provider,
+                result.chosen.quote.model.id,
+              )}
+            />
           )}
         </>
       )}

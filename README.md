@@ -1,21 +1,82 @@
 # Trim
 
-Trim helps developers and founders map their LLM workloads and estimate monthly API spending. The current build includes manual entry, saved drafts, a sourced model catalog, and a per-workload cost breakdown for the fictional Meterline assignment.
+Trim compares LLM workloads and estimates monthly savings. Built for the fictional Meterline assignment, it supports manual or plain-English input, saved drafts, and public reports.
 
 ## Run locally
 
-Requires Node.js 22 and npm.
+Requires Node.js 22.16 or later and npm. CI uses Node.js 22.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. The manual calculator works without any keys.
+Open http://localhost:3000. Manual entry and local report saving work without API keys.
 
-To enable plain-English intake locally, copy `.env.example` to `.env.local`, add your `GROQ_API_KEY`, then restart `npm run dev`. Keep the key server-side; do not use a `NEXT_PUBLIC_` variable. The default model is `qwen/qwen3.8-27b` on Groq. It is a preview model; `GROQ_MODEL=openai/gpt-oss-20b` is the reviewed production alternative. `AI_INTAKE_ENABLED=false` turns intake off while keeping the manual calculator usable.
+For AI intake, copy `.env.example` to `.env.local`, add `GROQ_API_KEY`, and restart. Keep credentials server-side, without `NEXT_PUBLIC_` prefixes.
 
-Describe a workload, click **Extract workload details**, and review the fields and inferred-value labels. Supply missing usage and quality details. **Replace draft with reviewed workloads** explicitly applies the reviewed lines; only then does the calculator use them. Discarding or failing extraction leaves the existing draft intact. AI input supports up to five workloads per call; manual entry supports twenty.
+Default: Groq's `qwen/qwen3.8-27b` preview. Production alternative: `GROQ_MODEL=openai/gpt-oss-20b`. Disable intake with `AI_INTAKE_ENABLED=false`.
+
+## Using the calculator
+
+1. Enter workloads manually, or describe them and click **Extract workload details**.
+2. Review inferred fields and fill in missing details. Applying replaces the draft; failures leave it unchanged.
+3. Compare up to three options per workload, with monthly/annual savings and a breakdown.
+4. Click **Save & get a public link** to keep or share a complete comparison.
+
+Manual entry supports 20 workloads; AI extraction supports five per call. Drafts persist on the current device.
+
+Compare uncached list prices against model changes, supported caching/batch rates, optional routing, and an assumed Meterline 20% discount on the remaining bill. Routing and commitment default off; unknown models stay unpriced.
+
+See [PRICING_SOURCES.md](PRICING_SOURCES.md) for prices, [MODEL_TIERS.md](MODEL_TIERS.md) for eligibility, and [OPTIMIZATION_LOGIC.md](OPTIMIZATION_LOGIC.md) for the math.
+
+## Production setup
+
+Set these server variables; `.env.example` lists all options.
+
+| Feature                       | Required variables                                   |
+| ----------------------------- | ---------------------------------------------------- |
+| AI extraction                 | `GROQ_API_KEY`                                       |
+| Shared production AI limits   | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` |
+| Persistent production reports | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`             |
+
+Configure `INTAKE_TRUSTED_IP_HEADER` only to a single-IP header your hosting proxy overwrites. Without it, callers share one conservative rate-limit bucket. Both intake and saving allow five attempts per trusted IP per ten minutes.
+
+### AI limits
+
+Zod validates requests and AI responses. Limits: 4,000 characters / 24 KB input, 4,096 tokens / 64 KB response, and a 20-second timeout. Errors preserve manual entry.
+
+Production Redis reserves $0.13 per attempt against a $5 UTC-day budget: at most 38 attempts, including failures. Use a dedicated Groq key and the same non-evicting Redis database across deployments. Do not clear counters during the budget period. Recheck the pricing bound before changing models; see [PRICING_SOURCES.md](PRICING_SOURCES.md).
+
+Unavailable production Redis blocks paid calls with 503; request/budget limits return 429. Local counters reset on restart and are development-only. Groq's [monthly limits](https://console.groq.com/docs/spend-limits) do not replace this daily guard.
+
+### Saved reports
+
+Local reports use gitignored `.data/reports.sqlite` and survive restarts. Override the path with `REPORT_DATABASE_PATH`.
+
+Production requires Turso via [SQL over HTTP](https://docs.turso.tech/sdk/http/reference). HTTPS, `libsql://`, and `turso://` URLs work; tables are created automatically. Storage failures return 503 while the calculator remains usable.
+
+`POST /api/reports` accepts 20 workloads / 64 KB, requires complete comparisons, and recalculates costs server-side. Snapshots preserve usage, results, prices, assumptions, sources, and calculation version. Old links keep their figures. Saving makes no LLM calls.
+
+Reports get random 128-bit `/report/<id>` links with no automatic expiry or edit/list endpoint. Delete the record to remove access. Local links need a reachable dev server; deploy for internet sharing.
+
+## Data and privacy
+
+AI descriptions go to our API and Groq; application code does not store or log them. Hosting/provider processing still applies. Drafts stay local until explicit saving.
+
+Public reports exclude names and draft IDs, reject contact fields, and request no search indexing. Anyone with the link can see models, usage, and savings.
+
+## Decisions
+
+1. **Next.js + TypeScript:** UI, API routes, and report pages share one codebase and types.
+2. **Tailwind CSS:** keeps responsive styling near its components.
+3. **Manual entry first:** the calculator stays usable without AI or provider credentials.
+4. **Sourced prices with explicit gaps:** unknown models stay unpriced; integer arithmetic preserves small costs before rounding.
+5. **Local drafts, explicit saving:** entering workloads needs no account; sharing creates a separate public snapshot.
+
+Design details and transitions-dev motion are in [DESIGN.md](DESIGN.md). Reduced-motion and keyboard handling are supported. Geist is self-hosted; its license is in `public/fonts/LICENSE.txt`.
+
+## Checks and remaining work
 
 ```sh
 npm run lint
@@ -25,28 +86,8 @@ npm run build
 npm start
 ```
 
-Drafts are stored in localStorage on the current device. AI intake sends only the entered description to our Next.js API route and Groq. The application does not persist or log that description; normal hosting/provider processing still applies. Manual entry sends no workload to the server. Model prices are a checked-in snapshot covering six providers; sources, exceptions, and assumptions are listed in [PRICING_SOURCES.md](PRICING_SOURCES.md).
+123 tests include real SQLite persistence. Groq, Redis, and Turso calls are mocked; browser and live-provider checks remain pending in this environment.
 
-The calculator estimates an uncached list-price baseline, then compares eligible models with supported caching and batch rates. Repeated-prefix share, an editable cache-hit assumption, and batch-eligible traffic determine the estimate. Results show up to three options, monthly/annual savings, and each lever's contribution. See [MODEL_TIERS.md](MODEL_TIERS.md) for eligibility and [OPTIMIZATION_LOGIC.md](OPTIMIZATION_LOGIC.md) for the math and assumptions. Optional routing moves the entered share to a cheaper eligible model while retaining the rest on the current model. An optional, illustrative Meterline commitment takes 20% off the remaining optimized bill. Both controls default off. Old model IDs stay intact and remain unpriced until a verified catalog model is selected.
+Email delivery, lead capture, and the dynamic social preview image are pending. Basic Open Graph/Twitter titles and descriptions are included.
 
-## Decisions
-
-The interface uses oat surfaces, warm amber actions, heavy headings, and rounded cards. See [DESIGN.md](DESIGN.md). Selected transitions-dev snippets handle headline reveals, result panels, and accordions. Reduced-motion preferences are respected, and keyboard-triggered panel changes are immediate. Geist is self-hosted; its license is in `public/fonts/LICENSE.txt`.
-
-1. **Next.js + TypeScript:** one codebase for the current interface and later server endpoints, report pages, and social images.
-2. **Tailwind CSS:** requested by the project owner; keeps responsive styling near its components.
-3. **Manual entry first:** delivers a usable foundation before adding an external AI dependency.
-4. **Sourced catalog with explicit gaps:** provider-specific dropdowns use verified prices; unknown models stay unpriced. Integer arithmetic preserves small costs before display rounding.
-5. **Local drafts before server storage:** no account or infrastructure is needed to enter workloads; public reports will require backend persistence later.
-
-## Intake limits and deployment
-
-The `/api/intake` route validates both requests and structured model output with Zod. It accepts at most 4,000 description characters / 24 KB of JSON, limits output to 4,096 tokens / 64 KB of response data, and times out the Groq call after 20 seconds. Errors return a clear manual-entry message without exposing provider responses or credentials. See [PROMPTS.md](PROMPTS.md) for the full prompt/schema and [ARCHITECTURE.md](ARCHITECTURE.md) for the data flow.
-
-Local development uses an in-process limit of five attempts per ten minutes and a $5 UTC-day reservation budget per key. This development counter resets with the process and is not a production spend control.
-
-Production AI intake requires `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. With a missing or failing shared store it returns 503 before making a paid request; manual entry still works. An atomic Redis script reserves $0.13 per admitted call before contacting Groq, including failures, timeouts, and invalid output. It does not refund reservations. The $5 budget therefore allows at most 38 attempts per UTC day across all IPs and server instances using the same key/database. This over-reserves the maximum published model-context input and configured completion cap at the highest reviewed rates. It bounds this endpoint's spend under that pricing snapshot; do not reuse its dedicated key in other applications. Prices/model allowances must be reviewed before changing models.
-
-Use the same non-evicting Redis database for every deployment sharing the key. Daily counters expire after two days; hashed rate-limit identifiers expire after ten minutes. Do not clear the counters during a budget period. Configure `INTAKE_TRUSTED_IP_HEADER` only to a single-IP header overwritten by your hosting proxy; never trust client-supplied forwarding headers. With no trusted header, all callers share the stricter single bucket. The cap returns 429 until the next UTC day; the rate limit returns 429 with a retry hint. [Upstash REST commands](https://upstash.com/docs/redis/features/restapi) execute the admission script in one atomic operation. Groq's [organization spend limits](https://console.groq.com/docs/spend-limits) are monthly and have delayed reporting, so they are not used as the daily endpoint cap.
-
-A real provider call and browser interaction check remain pending: tests use mocked Groq/Redis responses, and this environment blocks opening a local server and launching Chromium.
+See [TESTS.md](TESTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [PROMPTS.md](PROMPTS.md) for details.

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { CostBreakdown } from "./cost-breakdown";
 import { TrimMark } from "./trim-mark";
+import { SaveReport } from "./save-report";
 import { RecommendationResults } from "./recommendation-results";
 import { WorkloadEditor } from "./workload-editor";
 import { PlainEnglishIntake } from "./plain-english-intake";
@@ -269,6 +270,7 @@ export function Workbench() {
                     {lines.length === 1 ? "workload" : "workloads"} each month.
                   </p>
                   <RecommendationResults lines={lines} />
+                  <SaveReport lines={lines} />
                   <Accordion
                     title="See the current-cost breakdown"
                     className="mt-5 rounded-3xl bg-white px-5 text-sm sm:px-7"

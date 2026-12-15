@@ -1,5 +1,6 @@
 import { formatCost } from "@/lib/cost-engine";
 import type { OptimizedQuote } from "@/lib/optimization-engine";
+import type { OptimizationPolicy } from "@/lib/optimization-pricing";
 import { optimizationPolicyFor } from "@/lib/optimization-pricing";
 import type { SavingsContributions } from "@/lib/recommendations";
 import { Accordion } from "./motion";
@@ -114,10 +115,12 @@ export function SavingsBreakdown({
 
 export function OptimizationDetails({
   optimization,
+  policy: savedPolicy,
 }: {
   optimization: OptimizedQuote;
+  policy?: OptimizationPolicy;
 }) {
-  const policy = optimizationPolicyFor(optimization.list.model);
+  const policy = savedPolicy ?? optimizationPolicyFor(optimization.list.model);
   const cacheRates =
     optimization.list.longContext && policy.cache?.longRates
       ? policy.cache.longRates
