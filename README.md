@@ -22,7 +22,7 @@ Default: Groq's `qwen/qwen3.8-27b` preview. Production alternative: `GROQ_MODEL=
 1. Enter workloads manually, or describe them and click **Extract workload details**.
 2. Review inferred fields and fill in missing details. Applying replaces the draft; failures leave it unchanged.
 3. Compare up to three options per workload, with monthly/annual savings and a breakdown.
-4. Click **Save & get a public link** to keep or share a complete comparison.
+4. Click **Save & get a public link** to keep or share a complete comparison. You can then request a copy by email.
 
 Manual entry supports 20 workloads; AI extraction supports five per call. Drafts persist on the current device.
 
@@ -39,6 +39,8 @@ Set these server variables; `.env.example` lists all options.
 | AI extraction                 | `GROQ_API_KEY`                                       |
 | Shared production AI limits   | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` |
 | Persistent production reports | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`             |
+
+Report emails also require `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `APP_URL`. Use a sending-only key, a plain sender address on a [verified Resend domain](https://resend.com/docs/dashboard/domains/introduction), and your deployed HTTPS origin. Local testing can use `http://localhost:3000`; those links work only where the dev server is reachable.
 
 Configure `INTAKE_TRUSTED_IP_HEADER` only to a single-IP header your hosting proxy overwrites. Without it, callers share one conservative rate-limit bucket. Both intake and saving allow five attempts per trusted IP per ten minutes.
 
@@ -60,11 +62,19 @@ Production requires Turso via [SQL over HTTP](https://docs.turso.tech/sdk/http/r
 
 Reports get random 128-bit `/report/<id>` links with no automatic expiry or edit/list endpoint. Delete the record to remove access. Local links need a reachable dev server; deploy for internet sharing.
 
+### Report email
+
+After saving a report, enter an email and optional company name, then click **Email me this report**. The server stores contact details privately before calling [Resend](https://resend.com/docs/api-reference/emails/send-email). Missing configuration or provider errors leave the report link usable and show a retry option.
+
+Email requests are limited to five per trusted IP per ten minutes and three per recipient per UTC day, across reports. A honeypot and 4 KB body limit also apply. Failed attempts count toward the limits. Provider calls time out after ten seconds.
+
+Retries reuse a stored payload and [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys). Accepted requests are not resent. Pending requests can be retried for 23 hours; after that, use the saved link or create a new report. **Queued** means Resend accepted the request, not confirmed inbox delivery. Delivery/bounce webhooks are not implemented. No live email is sent by the tests.
+
 ## Data and privacy
 
 AI descriptions go to our API and Groq; application code does not store or log them. Hosting/provider processing still applies. Drafts stay local until explicit saving.
 
-Public reports exclude names and draft IDs, reject contact fields, and request no search indexing. Anyone with the link can see models, usage, and savings.
+Public reports exclude names and draft IDs and request no search indexing. Anyone with the link can see models, usage, and savings. Email requests store the address, optional company, timestamp, and delivery state in a separate private `report_leads` table. These fields never enter public snapshots. The form does not opt users into marketing.
 
 ## Decisions
 
@@ -86,8 +96,8 @@ npm run build
 npm start
 ```
 
-123 tests include real SQLite persistence. Groq, Redis, and Turso calls are mocked; browser and live-provider checks remain pending in this environment.
+139 tests include real SQLite persistence. Groq, Redis, Turso, and Resend calls are mocked; browser and live-provider checks remain pending in this environment.
 
-Email delivery, lead capture, and the dynamic social preview image are pending. Basic Open Graph/Twitter titles and descriptions are included.
+The dynamic social preview image is pending. Basic Open Graph/Twitter titles and descriptions are included.
 
 See [TESTS.md](TESTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [PROMPTS.md](PROMPTS.md) for details.

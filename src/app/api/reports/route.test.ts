@@ -4,6 +4,9 @@ import { getReportStore } from "@/lib/server/report-store";
 import { POST } from "./route";
 vi.mock("@/lib/server/report-store", () => ({ getReportStore: vi.fn() }));
 const database = {
+  admitEmail: vi.fn(),
+  prepareEmail: vi.fn(),
+  markEmailAccepted: vi.fn(),
   save: vi.fn(),
   admit: vi.fn(),
   get: vi.fn(),

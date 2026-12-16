@@ -105,18 +105,110 @@ describe("report database", () => {
     expect(body.requests[1]).toEqual({ type: "close" });
   });
   it("rejects remote SQL errors rather than treating them as empty results", async () => {
-    const fetcher = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        Response.json({
-          results: [
-            { type: "error", error: { message: "private database detail" } },
-          ],
-        }),
-      );
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({
+        results: [
+          { type: "error", error: { message: "private database detail" } },
+        ],
+      }),
+    );
     await expect(
       tursoExecutor("https://example.turso.io", "secret", fetcher)("SELECT 1"),
     ).rejects.toThrow();
     expect(() => tursoExecutor("http://example.turso.io", "secret")).toThrow();
   });
+});
+
+it("stores contacts separately, keeps retries stable, and persists accepted state", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "trim-leads-"));
+  folders.push(folder);
+  const env = {
+    NODE_ENV: "test" as const,
+    REPORT_DATABASE_PATH: join(folder, "reports.sqlite"),
+  };
+  const store = await createReportStore(env);
+  const snapshot = createReportSnapshot([reportLine()])!;
+  await store.save(snapshot);
+  const { makeReportEmail, reportEmailConfig } = await import("./report-email");
+  const config = reportEmailConfig({
+    NODE_ENV: "test",
+    RESEND_API_KEY: "test-key",
+    RESEND_FROM_EMAIL: "reports@example.com",
+    APP_URL: "https://trim.example.com",
+  });
+  const payload = makeReportEmail(
+    snapshot,
+    "private-contact@example.com",
+    config,
+  );
+  const first = await store.prepareEmail(
+    snapshot.id,
+    "private-contact@example.com",
+    "Private Company",
+    payload,
+  );
+  expect(first.status).toBe("pending");
+  const retry = await store.prepareEmail(
+    snapshot.id,
+    "private-contact@example.com",
+    "Private Company",
+    { ...payload, from: "Different <changed@example.com>" },
+  );
+  expect(retry).toEqual(first);
+  await store.markEmailAccepted(first.id, "provider-receipt");
+  store.close();
+  const reopened = await createReportStore(env);
+  open.push(reopened);
+  const persisted = await reopened.prepareEmail(
+    snapshot.id,
+    "private-contact@example.com",
+    "Private Company",
+    payload,
+  );
+  expect(persisted.id).toBe(first.id);
+  expect(persisted.status).toBe("accepted");
+  const publicReport = await reopened.get(snapshot.id);
+  const publicJson = JSON.stringify(publicReport, (_, value) =>
+    typeof value === "bigint" ? value.toString() : value,
+  );
+  expect(publicJson).not.toContain("private-contact@example.com");
+  expect(publicJson).not.toContain("Private Company");
+  const { DatabaseSync } = await import("node:sqlite");
+  const inspect = new DatabaseSync(env.REPORT_DATABASE_PATH, {
+    readOnly: true,
+  });
+  expect(
+    inspect
+      .prepare("SELECT email, company FROM report_leads WHERE id = ?")
+      .get(first.id),
+  ).toMatchObject({
+    email: "private-contact@example.com",
+    company: "Private Company",
+  });
+  inspect.close();
+});
+
+it("limits email IPs and recipients independently across reports", async () => {
+  const store = await memory();
+  const now = Date.parse("2026-12-16T12:00:00Z");
+  for (let i = 0; i < 3; i++)
+    expect(await store.admitEmail(`ip-${i}`, "one@example.com", now)).toBe(
+      "allowed",
+    );
+  expect(await store.admitEmail("ip-new", "one@example.com", now)).toBe(
+    "recipient-limit",
+  );
+  for (let i = 0; i < 5; i++)
+    expect(
+      await store.admitEmail("same-ip", `different-${i}@example.com`, now),
+    ).toBe("allowed");
+  expect(await store.admitEmail("same-ip", "another@example.com", now)).toBe(
+    "ip-limit",
+  );
+  expect(
+    await store.admitEmail("same-ip", "another@example.com", now + 600_000),
+  ).toBe("allowed");
+  expect(
+    await store.admitEmail("fresh-ip", "one@example.com", now + 86_400_000),
+  ).toBe("allowed");
 });

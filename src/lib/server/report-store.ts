@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { z } from "zod";
@@ -9,6 +9,11 @@ import {
   serializeSavedReport,
   type SavedReport,
 } from "../saved-report";
+import {
+  reportEmailPayloadSchema,
+  type PrivateReportEmail,
+  type ReportEmailPayload,
+} from "../report-email";
 import { readBoundedText } from "./intake-provider";
 
 type SqlArgument = string | number;
@@ -20,11 +25,31 @@ export type ReportStore = {
   save: (snapshot: SavedReport) => Promise<void>;
   get: (id: string) => Promise<SavedReport | null>;
   admit: (ip: string, now?: number) => Promise<boolean>;
+  admitEmail: (
+    ip: string,
+    email: string,
+    now?: number,
+  ) => Promise<"allowed" | "ip-limit" | "recipient-limit">;
+  prepareEmail: (
+    reportId: string,
+    email: string,
+    company: string,
+    payload: ReportEmailPayload,
+  ) => Promise<PrivateReportEmail>;
+  markEmailAccepted: (id: string, providerId: string) => Promise<void>;
   close: () => void;
 };
 const SCHEMA = [
+  // Contact data is deliberately separate from the public snapshot table.
   `CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, snapshot TEXT NOT NULL CHECK(length(snapshot) <= ${MAX_REPORT_BYTES}))`,
   "CREATE TABLE IF NOT EXISTS report_rate_limits (id TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires_at INTEGER NOT NULL)",
+  `CREATE TABLE IF NOT EXISTS report_leads (
+    id TEXT PRIMARY KEY, report_id TEXT NOT NULL, email TEXT NOT NULL, company TEXT NOT NULL,
+    created_at TEXT NOT NULL, payload TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'accepted')),
+    provider_email_id TEXT, UNIQUE(report_id, email),
+    FOREIGN KEY(report_id) REFERENCES reports(id) ON DELETE CASCADE
+  )`,
 ];
 
 const sqlValue = z.discriminatedUnion("type", [
@@ -142,6 +167,7 @@ export async function createReportStore(
     if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
     const db = new DatabaseSync(path, { timeout: 5000 });
     db.exec("PRAGMA journal_mode=WAL");
+    db.exec("PRAGMA foreign_keys=ON");
     close = () => db.close();
     execute = async (sql, args = []) => db.prepare(sql).all(...args);
   }
@@ -150,6 +176,22 @@ export async function createReportStore(
   } catch (error) {
     close();
     throw error;
+  }
+  async function admitBucket(
+    scope: string,
+    value: string,
+    limit: number,
+    window: number,
+    now: number,
+  ) {
+    const expires = (Math.floor(now / window) + 1) * window;
+    const id = `${scope}:${createHash("sha256").update(value).digest("hex")}:${expires}`;
+    const rows = await execute(
+      `INSERT INTO report_rate_limits (id, attempts, expires_at) VALUES (?, 1, ?)
+      ON CONFLICT(id) DO UPDATE SET attempts = attempts + 1 WHERE attempts < ? RETURNING attempts`,
+      [id, expires, limit],
+    );
+    return rows.length === 1;
   }
   return {
     async save(snapshot) {
@@ -171,18 +213,67 @@ export async function createReportStore(
       return snapshot;
     },
     async admit(ip, now = Date.now()) {
-      const expires = (Math.floor(now / 600_000) + 1) * 600_000;
-      const id = `${createHash("sha256").update(ip).digest("hex")}:${expires}`;
       await execute("DELETE FROM report_rate_limits WHERE expires_at <= ?", [
         now,
       ]);
-      // One conditional write is atomic across concurrent instances/processes.
+      return admitBucket("report", ip, 5, 600_000, now);
+    },
+    async admitEmail(ip, email, now = Date.now()) {
+      await execute("DELETE FROM report_rate_limits WHERE expires_at <= ?", [
+        now,
+      ]);
+      // Blocked recipient attempts still consume the IP allowance.
+      if (!(await admitBucket("email-ip", ip, 5, 600_000, now)))
+        return "ip-limit";
+      if (
+        !(await admitBucket(
+          "email-recipient",
+          email.toLowerCase(),
+          3,
+          86_400_000,
+          now,
+        ))
+      )
+        return "recipient-limit";
+      return "allowed";
+    },
+    async prepareEmail(reportId, email, company, payload) {
       const rows = await execute(
-        `INSERT INTO report_rate_limits (id, attempts, expires_at) VALUES (?, 1, ?)
-        ON CONFLICT(id) DO UPDATE SET attempts = attempts + 1 WHERE attempts < 5 RETURNING attempts`,
-        [id, expires],
+        `INSERT INTO report_leads (id, report_id, email, company, created_at, payload)
+        VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(report_id, email) DO UPDATE SET
+        company = CASE WHEN status = 'pending' THEN excluded.company ELSE company END
+        RETURNING id, created_at, status, payload`,
+        [
+          randomUUID(),
+          reportId,
+          email,
+          company,
+          new Date().toISOString(),
+          JSON.stringify(reportEmailPayloadSchema.parse(payload)),
+        ],
       );
-      return rows.length === 1;
+      const row = z
+        .object({
+          id: z.string().uuid(),
+          created_at: z.iso.datetime(),
+          status: z.enum(["pending", "accepted"]),
+          payload: z.string(),
+        })
+        .parse(rows[0]);
+      return {
+        id: row.id,
+        createdAt: row.created_at,
+        status: row.status,
+        payload: reportEmailPayloadSchema.parse(JSON.parse(row.payload)),
+      };
+    },
+    async markEmailAccepted(id, providerId) {
+      const rows = await execute(
+        "UPDATE report_leads SET status = 'accepted', provider_email_id = ? WHERE id = ? RETURNING id",
+        [providerId, id],
+      );
+      if (rows.length !== 1)
+        throw new Error("Email delivery record not found.");
     },
     close,
   };

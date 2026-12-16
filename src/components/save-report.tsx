@@ -5,10 +5,12 @@ import { ArrowUpRight, Check, Copy, Link2, LoaderCircle } from "lucide-react";
 import { recommendWorkloads } from "@/lib/recommendations";
 import { reportIdSchema } from "@/lib/saved-report";
 import type { Workload } from "@/lib/workload";
+import { ReportEmailForm } from "./report-email-form";
 
 export function SaveReport({ lines }: { lines: Workload[] }) {
   const [busy, setBusy] = useState(false);
   const [url, setUrl] = useState("");
+  const [reportId, setReportId] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const pending = useRef<AbortController | null>(null);
@@ -45,8 +47,10 @@ export function SaveReport({ lines }: { lines: Workload[] }) {
         throw new Error(
           "We couldn't confirm the saved link. Please try again.",
         );
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted) {
         setUrl(new URL(body.path, window.location.origin).href);
+        setReportId(body.id);
+      }
     } catch (failure) {
       if (!controller.signal.aborted)
         setError(
@@ -140,6 +144,7 @@ export function SaveReport({ lines }: { lines: Workload[] }) {
               Open report <ArrowUpRight size={16} aria-hidden="true" />
             </a>
           </div>
+          <ReportEmailForm reportId={reportId} />
           {copied && (
             <p role="status" className="sr-only">
               Report link copied.

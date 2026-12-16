@@ -21,3 +21,7 @@ AI helped with UI, routes, tests, and documentation. Mocked provider responses c
 ## Current blocker
 
 The environment blocked local server startup and Chromium. Used type checks, production builds, static rendering, and real SQLite persistence tests. Browser interaction and live provider checks remain pending.
+
+## Email retries
+
+A timeout can leave us unsure whether the provider accepted an email. Store the request payload and ID before sending, then reuse both on retry. “Queued” means provider acceptance; inbox delivery is not confirmed. Tests cover a failed response and retry without claiming a live send.

@@ -28,10 +28,10 @@
 
 **Hours worked:** To record.
 
-**Shipped today:** Added saved reports and public links with frozen pricing, privacy checks, and persistence tests.
+**Shipped today:** Added saved reports, private contact capture, and report emails with retry and rate-limit tests.
 
-**Learned:** Old reports need their own prices and assumptions to stay consistent.
+**Learned:** Email retries need a stable request ID to avoid duplicate sends.
 
-**Stuck on:** Browser and live Turso checks are still pending in this environment.
+**Stuck on:** Browser and live-provider checks are pending; email needs Resend configuration.
 
-**Tomorrow:** Add report email delivery and a social preview image.
+**Tomorrow:** Test live integrations and add the social preview image.

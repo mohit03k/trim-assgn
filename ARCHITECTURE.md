@@ -24,6 +24,8 @@ flowchart TD
   Results -->|Save| Server[Validate and recalculate on server]
   Server --> DB[SQLite / Turso]
   DB --> Report[Public report link]
+  Report -->|Optional email request| Contact[Private contact and delivery record]
+  Contact --> Resend[Resend: email the report link]
 ```
 
 AI extracts fields only. Missing values stay blank, and inferred values are marked for review. Users confirm the fields before calculation. Pricing, model eligibility, and savings use deterministic code. Manual entry works when AI is disabled or fails.
@@ -33,14 +35,14 @@ AI extracts fields only. Missing values stay blank, and inferred values are mark
 - Drafts stay on the device until the user saves a report.
 - Saving captures usage, results, prices, assumptions, sources, and calculation version.
 - Public pages use that snapshot, so later price updates do not change old reports.
-- Workload names and original draft IDs are removed. Contact fields are rejected.
+- Public snapshots exclude workload names and original draft IDs. Optional email/company details use a separate private table.
 - Random report IDs give each report a public link. Anyone with the link can view it.
 - Production requires Turso; database failures leave local drafts and results usable.
 
 ## Cost and request limits
 
 - Intake: 4,000 characters, five workloads, 4,096 output tokens, and a 20-second timeout. No automatic retries.
-- Production Redis checks request limits and reserves $0.13 per attempt against a $5 UTC-day budget, allowing up to 38 attempts. 
+- Production Redis checks request limits and reserves $0.13 per attempt against a $5 UTC-day budget, allowing up to 38 attempts.
   Failed calls keep their reservation.
 - Intake and report saving each allow five attempts per trusted IP per ten minutes. Without a trusted proxy header, callers share one bucket.
 - Missing or unavailable production Redis disables AI intake. Local development counters reset on restart.
@@ -49,8 +51,14 @@ Full setup and budget assumptions are in [README.md](README.md). The prompt and 
 
 ## At 10,000 reports a day
 
-Keep calculations in the browser, load-test Turso and Redis, and queue email separately. Measure AI usage before increasing its budget; 
-the current allowance cannot support that volume. Keep future contact records separate from public reports and monitor failures without 
+Keep calculations in the browser, load-test Turso and Redis, and queue email separately. Measure AI usage before increasing its budget;
+the current allowance cannot support that volume. Keep future contact records separate from public reports and monitor failures without
 logging descriptions or keys.
 
-Email delivery, lead capture, and a dynamic social preview image are still pending.
+## Report email
+
+A form appears after report saving. The server validates the email/company, checks IP and recipient limits, and stores a private contact/delivery record. Resend receives the recipient and report content; company names stay in our database.
+
+Retries reuse the original payload and request ID. Accepted requests are not sent again; unconfirmed requests stop retrying after 23 hours. Missing configuration and provider errors preserve the public link. “Queued” confirms provider acceptance; delivery webhooks are not implemented.
+
+The dynamic social preview image is still pending.
