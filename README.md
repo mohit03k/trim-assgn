@@ -32,7 +32,7 @@ See [PRICING_SOURCES.md](PRICING_SOURCES.md) for prices, [MODEL_TIERS.md](MODEL_
 
 ## Production setup
 
-Set these server variables; `.env.example` lists all options.
+Set these server variables; `.env.example` lists all options. Public report metadata also requires `APP_URL` in production.
 
 | Feature                       | Required variables                                   |
 | ----------------------------- | ---------------------------------------------------- |
@@ -96,8 +96,8 @@ npm run build
 npm start
 ```
 
-139 tests include real SQLite persistence. Groq, Redis, Turso, and Resend calls are mocked; browser and live-provider checks remain pending in this environment.
+143 tests include real SQLite persistence and PNG rendering. Groq, Redis, Turso, and Resend calls are mocked; browser and live-provider checks remain pending in this environment.
 
-The dynamic social preview image is pending. Basic Open Graph/Twitter titles and descriptions are included.
+Shared reports include a generated 1200×630 PNG with saved monthly savings and current/optimized costs. Open Graph and X large-image metadata use this preview. Set `APP_URL` to your deployed HTTPS origin; local development defaults to `http://localhost:3000`. No LLM or external image/font service is used. Preview images are cached for one hour; social platforms may keep their own cached copies. Live link unfurls still need checking after deployment.
 
 See [TESTS.md](TESTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [PROMPTS.md](PROMPTS.md) for details.

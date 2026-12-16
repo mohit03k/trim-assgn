@@ -3,6 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { publicAppOrigin } from "@/lib/server/app-origin";
+import {
+  REPORT_PREVIEW_SIZE,
+  reportPreviewAlt,
+  reportPreviewData,
+} from "@/lib/report-preview";
 import { formatCost } from "@/lib/cost-engine";
 import { getSavedReport } from "@/lib/server/report-store";
 import { RecommendationResults } from "@/components/recommendation-results";
@@ -18,12 +24,33 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!snapshot) notFound();
   const title = `${formatCost(snapshot.report.monthlySavings)} potential monthly savings — Trim report`;
   const description = `A saved LLM cost comparison: ${formatCost(snapshot.report.currentNanodollars)} current monthly cost, ${formatCost(snapshot.report.proposedNanodollars)} optimized. Based on saved pricing and assumptions.`;
+  const origin = publicAppOrigin();
+  const reportUrl = new URL(`/report/${snapshot.id}`, origin).href;
+  const image = {
+    url: `${reportUrl}/preview`,
+    ...REPORT_PREVIEW_SIZE,
+    alt: reportPreviewAlt(reportPreviewData(snapshot)),
+    type: "image/png",
+  };
   return {
+    metadataBase: origin,
     title,
     description,
+    alternates: { canonical: reportUrl },
     robots: { index: false, follow: false },
-    openGraph: { title, description, type: "website" },
-    twitter: { card: "summary", title, description },
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      url: reportUrl,
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
   };
 }
 

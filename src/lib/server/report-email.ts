@@ -5,6 +5,7 @@ import {
   type ReportEmailPayload,
 } from "../report-email";
 import type { SavedReport } from "../saved-report";
+import { publicAppOrigin } from "./app-origin";
 import { readBoundedText } from "./intake-provider";
 
 export const EMAIL_RETRY_WINDOW_MS = 23 * 60 * 60 * 1000;
@@ -13,20 +14,7 @@ export function reportEmailConfig(env: NodeJS.ProcessEnv = process.env) {
   const from = z.string().email().safeParse(env.RESEND_FROM_EMAIL?.trim());
   if (!key || !from.success || !env.APP_URL)
     throw new Error("Report email is not configured.");
-  const url = new URL(env.APP_URL);
-  const local =
-    env.NODE_ENV !== "production" &&
-    url.protocol === "http:" &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  if (
-    (!local && url.protocol !== "https:") ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash ||
-    url.pathname !== "/"
-  )
-    throw new Error("Invalid public app URL.");
+  const url = publicAppOrigin(env);
   return { key, from: from.data, origin: url.origin };
 }
 

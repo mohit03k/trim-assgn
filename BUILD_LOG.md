@@ -28,10 +28,10 @@
 
 **Hours worked:** To record.
 
-**Shipped today:** Added saved reports, private contact capture, and report emails with retry and rate-limit tests.
+**Shipped today:** Added saved reports, private contact capture, report emails, and social preview images with regression tests.
 
-**Learned:** Email retries need a stable request ID to avoid duplicate sends.
+**Learned:** Stable request IDs prevent duplicate emails. Real PNG tests catch styles that type checks miss.
 
 **Stuck on:** Browser and live-provider checks are pending; email needs Resend configuration.
 
-**Tomorrow:** Test live integrations and add the social preview image.
+**Tomorrow:** Test live integrations and mobile layouts, then finish the business docs.

@@ -17,3 +17,21 @@ output tokens his main OpenAI features actually used per call.
 **What It Changed in the Product**
 Prioritised plain-English intake above the manual form so users can start with what they know. Unknown token counts stay blank for review rather 
 than being guessed. Kept caching optional, with a short explanation of repeated prompts and cache hits.
+
+### Conversation 2: Yash
+
+* **Role:** Indie Founder / Creator (PocketBookAi)
+* **Company Stage:** Bootstrapped consumer app (revenue-generating, steady MRR)
+* **Approximate Monthly LLM Spend:** ~$8/month
+
+**Direct Quotes**
+* "PocketBookAi takes the expenses users log and uses Gemini 3.5 Flash to suggest where they can cut back and save."
+* "Even with decent usage, my API bill barely hits $8 a month. Since it works well and MRR covers it easily, optimizing current costs just isn't a priority."
+* "I want to add receipt scanning so users can log spending from a photo, but I haven't built it yet because vision models feel expensive—I just want a cheap one that actually works."
+* "I honestly hadn't even heard of prompt caching before you mentioned it."
+
+**Most Surprising Thing They Said**
+His current text bill is too small to justify optimizing, but uncertainty about vision costs is stopping him from shipping receipt scanning. The useful question for him is what a planned feature would cost, rather than how much he could save today.
+
+**What It Changed in the Product**
+Reinforced the existing message when potential savings are under $50/month, so users can judge whether switching is worth the effort. The "cheapest that works" option supports comparing planned text workloads with estimated usage. Receipt scanning exposed a future gap: the current calculator does not price image inputs or validate vision-model quality.

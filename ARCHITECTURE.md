@@ -24,6 +24,7 @@ flowchart TD
   Results -->|Save| Server[Validate and recalculate on server]
   Server --> DB[SQLite / Turso]
   DB --> Report[Public report link]
+  DB --> Preview[PNG preview from saved costs]
   Report -->|Optional email request| Contact[Private contact and delivery record]
   Contact --> Resend[Resend: email the report link]
 ```
@@ -61,4 +62,6 @@ A form appears after report saving. The server validates the email/company, chec
 
 Retries reuse the original payload and request ID. Accepted requests are not sent again; unconfirmed requests stop retrying after 23 hours. Missing configuration and provider errors preserve the public link. “Queued” confirms provider acceptance; delivery webhooks are not implemented.
 
-The dynamic social preview image is still pending.
+## Social previews
+
+`/report/[id]/preview` generates a 1200×630 PNG from saved costs and savings using Next.js ImageResponse. Open Graph and X metadata point to it using the configured `APP_URL`. The image excludes contact details and workload names, uses bundled fonts, and makes no AI calls. Missing reports return 404; database failures return a retryable error.

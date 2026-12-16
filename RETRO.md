@@ -25,3 +25,7 @@ The environment blocked local server startup and Chromium. Used type checks, pro
 ## Email retries
 
 A timeout can leave us unsure whether the provider accepted an email. Store the request payload and ID before sending, then reuse both on retry. “Queued” means provider acceptance; inbox delivery is not confirmed. Tests cover a failed response and retry without claiming a live send.
+
+## Preview rendering
+
+The first preview passed type checks but failed the PNG test because ImageResponse rejected an undefined border style. Used explicit style values and kept tests that render real PNGs, rather than only checking metadata.

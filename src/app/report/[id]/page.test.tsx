@@ -8,6 +8,7 @@ import * as pricing from "@/lib/optimization-pricing";
 import ReportPage, { generateMetadata } from "./page";
 vi.mock("@/lib/server/report-store", () => ({ getSavedReport: vi.fn() }));
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.resetAllMocks();
 });
@@ -50,6 +51,7 @@ describe("public saved report page", () => {
   it("generates share metadata from saved totals without personal text", async () => {
     const snapshot = createReportSnapshot([reportLine()])!;
     vi.mocked(getSavedReport).mockResolvedValue(snapshot);
+    vi.stubEnv("APP_URL", "https://trim.example.com");
     const metadata = await generateMetadata({
       params: Promise.resolve({ id: snapshot.id }),
     });
@@ -57,6 +59,21 @@ describe("public saved report page", () => {
     expect(JSON.stringify(metadata)).not.toContain("founder@example.com");
     expect(metadata.robots).toEqual({ index: false, follow: false });
     expect(metadata.openGraph).toHaveProperty("type", "website");
+    const image = {
+      url: `https://trim.example.com/report/${snapshot.id}/preview`,
+      width: 1200,
+      height: 630,
+      type: "image/png",
+      alt: expect.stringContaining("$174.00"),
+    };
+    expect(metadata.openGraph).toHaveProperty("images", [image]);
+    expect(metadata.twitter).toMatchObject({
+      card: "summary_large_image",
+      images: [image],
+    });
+    expect(metadata.alternates?.canonical).toBe(
+      `https://trim.example.com/report/${snapshot.id}`,
+    );
   });
   it("returns not-found for a missing link instead of inventing a comparison", async () => {
     vi.mocked(getSavedReport).mockResolvedValue(null);
