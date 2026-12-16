@@ -48,6 +48,24 @@ describe("POST /api/intake", () => {
       vi.mocked(extractIntake),
     );
   });
+  it("accepts a localhost browser when Next uses 0.0.0.0 internally", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const response = await POST(
+      new Request("http://0.0.0.0:3000/api/intake", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "http://localhost:3000",
+          "sec-fetch-site": "same-origin",
+        },
+        body: JSON.stringify({
+          description: "50,000 support chats a month on Astra.",
+        }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(extractIntake).toHaveBeenCalled();
+  });
   it("keeps manual entry available when the key is missing or AI is disabled", async () => {
     vi.stubEnv("GROQ_API_KEY", "");
     let response = await POST(request());

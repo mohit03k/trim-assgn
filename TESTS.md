@@ -90,7 +90,7 @@ Run the same command for `src/lib/recommendations.test.ts`:
 | Same-model savings            | Keeps the current model while finding a batch reduction.                       |
 | Aggregate accounting          | The report chart, monthly difference, and annual total reconcile.              |
 
-There are **143 tests** in total. Routing tests cover request splitting, retained-model eligibility, frontier constraints, independent cache/batch legs, zero traffic, rounding, unavailable cheaper targets, legacy drafts, and contribution totals. Commitment tests check 20% of remaining spend and monthly/annual reconciliation. Results rendering checks both routing legs and the illustrative discount label. The required AI-output validation coverage is now implemented, including invalid counts/types, missing/extra fields, and inference markers. Static-render tests do not replace checking the page in a browser.
+There are **158 tests** in total. Routing tests cover request splitting, retained-model eligibility, frontier constraints, independent cache/batch legs, zero traffic, rounding, unavailable cheaper targets, legacy drafts, and contribution totals. Commitment tests check 20% of remaining spend and monthly/annual reconciliation. Results rendering checks both routing legs and the illustrative discount label. The required AI-output validation coverage is now implemented, including invalid counts/types, missing/extra fields, and inference markers. Static-render tests do not replace checking the page in a browser.
 
 AI intake tests run with the same `npm test` command and do not need provider credentials:
 
@@ -122,8 +122,18 @@ Report email tests run with the same command. The report-store suite now has eig
 | `src/lib/server/report-store.test.ts`          |           2 | Private contacts and delivery state survive reopening; duplicate attempts keep the original payload/ID; public snapshots remain private-data-free; IP/recipient limits and resets.                                                                      |
 | `src/app/api/reports/[id]/email/route.test.ts` |           9 | Contact capture/provider acceptance; accepted-request deduplication; malformed/oversized/cross-origin requests; honeypot; missing setup; missing reports and limits; safe provider failure/retry; stale pending requests; failure recording acceptance. |
 
-Resend calls are mocked. No test sends email to a real address. Live sending/domain verification, inbox delivery, and browser form/retry/focus behavior remain to be checked with configured credentials outside this environment. A successful API test proves provider acceptance handling, not delivery to an inbox.
+Resend calls are mocked. No test sends email to a real address. The suite does not verify live domain setup, inbox delivery, or browser form/retry/focus behavior; the latest user-reported manual result is recorded below. A successful API test proves provider acceptance handling, not delivery to an inbox.
 
 `src/app/report/[id]/preview/route.test.tsx` adds four tests: real 1200×630 PNG generation without recomputation, private-data-free summary values including zero/sub-cent savings, large-value rendering, and missing-report/store-error responses. The existing report metadata test now checks absolute preview URLs, dimensions, alt text, and the X large-image card. These tests use the real ImageResponse renderer with mocked database reads, not a mocked image generator.
 
 Normal, zero-savings, and large-value PNG samples were rendered locally; normal and large-value samples were visually inspected. Live WhatsApp/LinkedIn/X link unfurls and deployed image access remain to be checked after setting `APP_URL`.
+
+`src/lib/server/request-origin.test.ts` adds nine checks for same-origin requests, development loopback/wildcard aliases, port and protocol mismatches, production restrictions, configured public origins behind proxies, untrusted forwarding headers, cross-site requests, malformed origins, and clients without an Origin header. The intake route adds a regression test for `Origin: http://localhost:3000` with Next's internal `http://0.0.0.0:3000` URL. These ten tests reproduce the local 403 without making a Groq call.
+
+`src/components/save-report.test.tsx` adds three rendering regressions: the reported Luna/Chat quality gap keeps the share control visible with a disabled button and explanation; unknown prices show a blocked state; a complete comparison enables saving. The results toolbar now links to this section, and input export is labeled as a JSON download.
+
+Two email regression tests classify Resend's test-recipient, sender-domain, credential, quota, idempotency, timeout, and network errors and check that the route returns actionable messages without exposing provider response text, recipient addresses, or keys. The provider and email-route suites now contain six and ten tests respectively.
+
+## Manual validation notes — 2026-12-16
+
+The project owner reported that report email works after using a sender on a verified domain. This supplements the mocked Resend tests; the agent did not send a live email. Full AI extraction accuracy, mobile/keyboard flows, production Turso/Redis access, and live social-link previews remain unconfirmed. These are remaining checks, not recorded failures.

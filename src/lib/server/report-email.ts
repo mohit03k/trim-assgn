@@ -9,6 +9,53 @@ import { publicAppOrigin } from "./app-origin";
 import { readBoundedText } from "./intake-provider";
 
 export const EMAIL_RETRY_WINDOW_MS = 23 * 60 * 60 * 1000;
+export type ReportEmailFailure =
+  | "test-recipient"
+  | "sender-domain"
+  | "authentication"
+  | "provider-limit"
+  | "in-progress"
+  | "conflict"
+  | "timeout"
+  | "network"
+  | "invalid-response"
+  | "provider";
+export class ReportEmailError extends Error {
+  constructor(public readonly reason: ReportEmailFailure) {
+    super("Email delivery could not be confirmed.");
+  }
+}
+function providerFailure(
+  status: number,
+  name: string,
+  message: string,
+): ReportEmailFailure {
+  const lower = message.toLowerCase();
+  if (status === 403 && lower.includes("only send testing emails"))
+    return "test-recipient";
+  if (
+    status === 403 &&
+    lower.includes("domain") &&
+    lower.includes("not verified")
+  )
+    return "sender-domain";
+  if (
+    status === 401 ||
+    [
+      "invalid_permission",
+      "restricted_api_key",
+      "suspended_api_key",
+      "missing_api_key",
+    ].includes(name) ||
+    lower.includes("api key is invalid")
+  )
+    return "authentication";
+  if (status === 429) return "provider-limit";
+  if (name === "concurrent_idempotent_requests") return "in-progress";
+  if (name === "invalid_idempotent_request") return "conflict";
+  return "provider";
+}
+
 export function reportEmailConfig(env: NodeJS.ProcessEnv = process.env) {
   const key = env.RESEND_API_KEY?.trim();
   const from = z.string().email().safeParse(env.RESEND_FROM_EMAIL?.trim());
@@ -57,15 +104,35 @@ export async function sendReportEmail(
       redirect: "error",
     });
     if (!response.ok) {
-      await response.body?.cancel();
-      throw new Error("Email provider unavailable.");
+      let name = "";
+      let message = "";
+      try {
+        const details = z
+          .object({ name: z.string(), message: z.string() })
+          .parse(JSON.parse(await readBoundedText(response, 8000)));
+        name = details.name;
+        message = details.message;
+      } catch {
+        /* Classify by HTTP status if the error body cannot be read. */
+      }
+      throw new ReportEmailError(
+        providerFailure(response.status, name, message),
+      );
     }
     const result = z
       .object({ id: z.string().uuid() })
       .parse(JSON.parse(await readBoundedText(response, 8000)));
     return result.id;
-  } catch {
-    // No provider error payloads or recipient details leave this adapter.
-    throw new Error("Email delivery could not be confirmed.");
+  } catch (error) {
+    if (error instanceof ReportEmailError) throw error;
+    if (
+      error instanceof Error &&
+      ["TimeoutError", "AbortError"].includes(error.name)
+    )
+      throw new ReportEmailError("timeout");
+    if (error instanceof SyntaxError || error instanceof z.ZodError)
+      throw new ReportEmailError("invalid-response");
+    // Raw provider errors, recipients, and keys are never returned to the browser.
+    throw new ReportEmailError("network");
   }
 }

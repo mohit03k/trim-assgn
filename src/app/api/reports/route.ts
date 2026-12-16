@@ -1,3 +1,4 @@
+import { isCalculatorRequest } from "@/lib/server/request-origin";
 import { isIP } from "node:net";
 import { saveReportRequestSchema } from "@/lib/saved-report";
 import { createReportSnapshot } from "@/lib/server/report-snapshot";
@@ -20,11 +21,7 @@ const fail = (error: string, status: number, retryAfter?: number) =>
   );
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (
-    (origin && origin !== new URL(request.url).origin) ||
-    request.headers.get("sec-fetch-site") === "cross-site"
-  )
+  if (!isCalculatorRequest(request))
     return fail("Save the report from the calculator page.", 403);
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     return fail("Send workload fields as JSON.", 415);

@@ -1,3 +1,4 @@
+import { isCalculatorRequest } from "@/lib/server/request-origin";
 import { isIP } from "node:net";
 import { intakeRequestSchema } from "@/lib/intake";
 import { reserveIntakeAttempt } from "@/lib/server/intake-guard";
@@ -25,11 +26,7 @@ const fail = (message: string, status: number, retryAfter?: number) =>
   );
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (
-    (origin && origin !== new URL(request.url).origin) ||
-    request.headers.get("sec-fetch-site") === "cross-site"
-  )
+  if (!isCalculatorRequest(request))
     return fail("This request must come from the calculator.", 403);
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     return fail("Send a JSON workload description.", 415);

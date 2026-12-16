@@ -26,12 +26,12 @@
 
 ## Day 3 — 2026-12-16
 
-**Hours worked:** To record.
+**Hours worked:** 6 hours
 
-**Shipped today:** Added saved reports, private contact capture, report emails, and social preview images with regression tests.
+**Shipped today:** Added reports, email delivery, and social previews. Fixed local testing issues and started business notes.
 
-**Learned:** Stable request IDs prevent duplicate emails. Real PNG tests catch styles that type checks miss.
+**Learned:** Live testing exposed origin and sharing issues. Resend’s test sender only emails its account owner.
 
-**Stuck on:** Browser and live-provider checks are pending; email needs Resend configuration.
+**Stuck on:** Email now works with a verified sender. Mobile, production storage, and live preview checks remain.
 
-**Tomorrow:** Test live integrations and mobile layouts, then finish the business docs.
+**Tomorrow:** Finish live checks, the third conversation, and the business docs.

@@ -22,7 +22,7 @@ Default: Groq's `qwen/qwen3.8-27b` preview. Production alternative: `GROQ_MODEL=
 1. Enter workloads manually, or describe them and click **Extract workload details**.
 2. Review inferred fields and fill in missing details. Applying replaces the draft; failures leave it unchanged.
 3. Compare up to three options per workload, with monthly/annual savings and a breakdown.
-4. Click **Save & get a public link** to keep or share a complete comparison. You can then request a copy by email.
+4. Use **Save & share** in the results toolbar, then **Save & get a public link**. Incomplete comparisons show what needs reviewing. You can then request a copy by email.
 
 Manual entry supports 20 workloads; AI extraction supports five per call. Drafts persist on the current device.
 
@@ -64,7 +64,7 @@ Reports get random 128-bit `/report/<id>` links with no automatic expiry or edit
 
 ### Report email
 
-After saving a report, enter an email and optional company name, then click **Email me this report**. The server stores contact details privately before calling [Resend](https://resend.com/docs/api-reference/emails/send-email). Missing configuration or provider errors leave the report link usable and show a retry option.
+After saving a report, enter an email and optional company name, then click **Email me this report**. The server stores contact details privately before calling [Resend](https://resend.com/docs/api-reference/emails/send-email). Missing configuration or provider errors leave the report link usable. Messages distinguish test-recipient restrictions, sender verification, credentials, limits, and connectivity; raw provider responses stay private.
 
 Email requests are limited to five per trusted IP per ten minutes and three per recipient per UTC day, across reports. A honeypot and 4 KB body limit also apply. Failed attempts count toward the limits. Provider calls time out after ten seconds.
 
@@ -96,7 +96,7 @@ npm run build
 npm start
 ```
 
-143 tests include real SQLite persistence and PNG rendering. Groq, Redis, Turso, and Resend calls are mocked; browser and live-provider checks remain pending in this environment.
+158 tests include real SQLite persistence and PNG rendering. Groq, Redis, Turso, and Resend calls are mocked in the suite. The project owner confirmed live report email with a verified sender; full browser and production integration checks remain pending.
 
 Shared reports include a generated 1200×630 PNG with saved monthly savings and current/optimized costs. Open Graph and X large-image metadata use this preview. Set `APP_URL` to your deployed HTTPS origin; local development defaults to `http://localhost:3000`. No LLM or external image/font service is used. Preview images are cached for one hour; social platforms may keep their own cached copies. Live link unfurls still need checking after deployment.
 

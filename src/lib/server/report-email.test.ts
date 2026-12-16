@@ -111,4 +111,71 @@ describe("report email validation and provider", () => {
       ),
     ).rejects.toThrow("Email delivery could not be confirmed.");
   });
+  it("classifies provider failures without exposing the original response", async () => {
+    for (const [status, name, message, reason] of [
+      [
+        403,
+        "validation_error",
+        "You can only send testing emails to your own email address (private@example.com).",
+        "test-recipient",
+      ],
+      [
+        403,
+        "validation_error",
+        "The private.example domain is not verified.",
+        "sender-domain",
+      ],
+      [401, "validation_error", "API key is invalid", "authentication"],
+      [403, "restricted_api_key", "API key is not active", "authentication"],
+      [
+        429,
+        "daily_quota_exceeded",
+        "Daily sending quota exceeded",
+        "provider-limit",
+      ],
+      [
+        409,
+        "concurrent_idempotent_requests",
+        "Request in progress",
+        "in-progress",
+      ],
+      [409, "invalid_idempotent_request", "Body changed", "conflict"],
+    ] as const) {
+      await expect(
+        sendReportEmail(
+          payload(),
+          deliveryId,
+          "key",
+          vi
+            .fn<typeof fetch>()
+            .mockResolvedValue(Response.json({ name, message }, { status })),
+        ),
+      ).rejects.toMatchObject({
+        reason,
+        message: "Email delivery could not be confirmed.",
+      });
+    }
+    await expect(
+      sendReportEmail(
+        payload(),
+        deliveryId,
+        "key",
+        vi
+          .fn<typeof fetch>()
+          .mockRejectedValue(
+            new DOMException("private timeout", "TimeoutError"),
+          ),
+      ),
+    ).rejects.toMatchObject({ reason: "timeout" });
+    await expect(
+      sendReportEmail(
+        payload(),
+        deliveryId,
+        "key",
+        vi
+          .fn<typeof fetch>()
+          .mockRejectedValue(new TypeError("private connection details")),
+      ),
+    ).rejects.toMatchObject({ reason: "network" });
+  });
 });

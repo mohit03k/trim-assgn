@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reportLine } from "@/test/report-fixture";
 import { createReportSnapshot } from "@/lib/server/report-snapshot";
 import { getReportStore } from "@/lib/server/report-store";
-import { sendReportEmail } from "@/lib/server/report-email";
+import { sendReportEmail, ReportEmailError } from "@/lib/server/report-email";
 import { POST } from "./route";
 vi.mock("@/lib/server/report-store", () => ({ getReportStore: vi.fn() }));
 vi.mock("@/lib/server/report-email", async (original) => ({
@@ -154,5 +154,27 @@ describe("POST report email", () => {
     const response = await call();
     expect(response.status).toBe(503);
     expect((await response.json()).error).not.toContain("private DB details");
+  });
+  it("shows actionable sanitized errors for test recipients, credentials, and connectivity", async () => {
+    for (const [reason, status, text] of [
+      ["test-recipient", 422, "API key's Resend account"],
+      ["sender-domain", 503, "sender domain"],
+      ["authentication", 503, "RESEND_API_KEY"],
+      ["timeout", 504, "timeout"],
+      ["network", 503, "connect to Resend"],
+      ["provider-limit", 503, "quota"],
+    ] as const) {
+      vi.mocked(sendReportEmail).mockRejectedValueOnce(
+        new ReportEmailError(reason),
+      );
+      const response = await call();
+      const body = await response.json();
+      expect(response.status).toBe(status);
+      expect(body.error).toContain(text);
+      expect(body.code).toBe(`email_${reason}`);
+      expect(JSON.stringify(body)).not.toContain("private-key");
+      expect(JSON.stringify(body)).not.toContain("reader@example.com");
+    }
+    expect(database.markEmailAccepted).not.toHaveBeenCalled();
   });
 });

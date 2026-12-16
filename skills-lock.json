@@ -7,6 +7,13 @@
       "source": "emilkowalski/skills",
       "sourceType": "github"
     },
+    "humanizer": {
+      "commit": "0a5f1c8d4d9740d7205a24e462d51bfcaee4463e",
+      "computedHash": "32ad16be4257d536daaffd7376035142487368eed2e5a1b7cf9c6e0a6d4d57be",
+      "skillPath": "skills/humanizer/SKILL.md",
+      "source": "Aboudjem/humanizer-skill",
+      "sourceType": "github"
+    },
     "transitions-dev": {
       "commit": "f76168ee34e4a12b9d88a099c22bfe15aec5c18c",
       "computedHash": "3da9b87265d94b37fca852a836973be40e474dcf9b3063684dbc0282aed6080e",

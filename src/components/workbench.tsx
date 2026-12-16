@@ -9,6 +9,7 @@ import {
   Check,
   Download,
   LockKeyhole,
+  Link2,
   Plus,
   ShieldCheck,
 } from "lucide-react";
@@ -221,6 +222,12 @@ export function Workbench() {
                     ? "A clearer picture of your AI bill."
                     : "Let’s see what you’re working with."}
                 </h2>
+                {!reviewing && (
+                  <p className="mt-3 max-w-xl text-sm leading-6 text-body">
+                    Estimate current or planned text workloads. Image-input
+                    pricing isn’t supported yet.
+                  </p>
+                )}
               </div>
               <ol
                 aria-label="Your progress"
@@ -259,13 +266,22 @@ export function Workbench() {
                       <ArrowLeft size={16} />
                       Edit workload
                     </button>
-                    <button
-                      type="button"
-                      onClick={exportDraft}
-                      className="pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold"
-                    >
-                      <Download size={16} /> Export workload
-                    </button>
+                    <div className="flex flex-wrap gap-3">
+                      <a
+                        href="#save-report"
+                        className="pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold"
+                      >
+                        <Link2 size={16} aria-hidden="true" /> Save & share
+                      </a>
+                      <button
+                        type="button"
+                        onClick={exportDraft}
+                        className="pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold"
+                      >
+                        <Download size={16} aria-hidden="true" /> Download
+                        inputs (JSON)
+                      </button>
+                    </div>
                   </div>
                   <p className="mb-5 text-sm text-body">
                     {format.format(totals.requests)} requests across{" "}

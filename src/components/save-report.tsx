@@ -15,10 +15,13 @@ export function SaveReport({ lines }: { lines: Workload[] }) {
   const [copied, setCopied] = useState(false);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
-  if (!recommendWorkloads(lines).complete) return null;
+  const report = recommendWorkloads(lines);
+  const qualityGap = report.results.some(
+    ({ recommendation }) => recommendation.status === "quality-gap",
+  );
 
   async function save() {
-    if (pending.current) return;
+    if (pending.current || !report.complete) return;
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
@@ -81,8 +84,9 @@ export function SaveReport({ lines }: { lines: Workload[] }) {
 
   return (
     <section
+      id="save-report"
       aria-labelledby="save-report-title"
-      className="mt-5 rounded-3xl border border-line bg-white p-5 sm:p-7"
+      className="mt-5 scroll-mt-6 rounded-3xl border border-line bg-white p-5 sm:p-7"
     >
       <div className="flex items-start gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
@@ -93,7 +97,7 @@ export function SaveReport({ lines }: { lines: Workload[] }) {
             id="save-report-title"
             className="text-lg font-semibold tracking-tight"
           >
-            Keep this comparison handy.
+            Save and share your report.
           </h3>
           <p className="mt-1 max-w-xl text-sm leading-6 text-body">
             Save a snapshot you can open later or share with your team. The
@@ -105,6 +109,17 @@ export function SaveReport({ lines }: { lines: Workload[] }) {
         Anyone with the link can see the models, usage, and savings. Workload
         names and contact details are excluded.
       </p>
+      {!report.complete && (
+        <p
+          id="share-requirements"
+          role="status"
+          className="mt-4 rounded-xl bg-accent-soft p-4 text-sm leading-6 text-accent-ink"
+        >
+          {qualityGap
+            ? "Sharing is paused because a current model is below your selected quality tier. Use Edit workload to review the model details and quality requirement, then compare again."
+            : "Sharing needs a complete comparison for every workload. Use Edit workload to resolve the pricing, quality, or request-size notes above, then compare again."}
+        </p>
+      )}
       {url ? (
         <div className="mt-5">
           <p
@@ -154,7 +169,8 @@ export function SaveReport({ lines }: { lines: Workload[] }) {
       ) : (
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || !report.complete}
+          aria-describedby={!report.complete ? "share-requirements" : undefined}
           onClick={save}
           className="pressable mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold disabled:opacity-60"
         >
