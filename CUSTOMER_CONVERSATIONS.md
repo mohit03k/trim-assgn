@@ -35,3 +35,20 @@ His current text bill is too small to justify optimizing, but uncertainty about 
 
 **What It Changed in the Product**
 Reinforced the existing message when potential savings are under $50/month, so users can judge whether switching is worth the effort. The "cheapest that works" option supports comparing planned text workloads with estimated usage. Receipt scanning exposed a future gap: the current calculator does not price image inputs or validate vision-model quality.
+
+### Conversation 3: Rohan
+
+* **Role:** Freelance Full-stack Developer
+* **Company Stage:** Independent / client automation project (small local agency)
+* **Approximate Monthly LLM Spend:** ~$45/month
+
+**Direct Quotes**
+* "I built a nightly cron job that pulls customer feedback forms, tags sentiment, and writes a short digest using Claude Sonnet."
+* "The script runs at 2 AM while nobody is awake, so speed doesn't matter at all—I just picked the default API endpoint because that's what was in the quickstart."
+* "I didn't even know batch pricing existed for overnight jobs. Fifty percent off for basically changing one API call is a no-brainer."
+
+**Most Surprising Thing They Said**
+His whole workflow could wait overnight, but he had never checked batch pricing. He used the quickstart's default endpoint even though response speed did not matter. That makes the potential saving easier to explain through his actual job than through a pricing table alone.
+
+**What It Changed in the Product**
+Reinforced the existing "Requests that can wait" control. A follow-up copy change is to add examples such as nightly digests, cron jobs, and bulk tagging so users can recognize eligible traffic. The calculator estimates discounts only where batch rates are verified; it does not submit batch jobs or change the user's API integration.
