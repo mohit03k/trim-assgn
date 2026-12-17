@@ -4,6 +4,22 @@ Trim compares LLM workloads and estimates monthly savings. Built for the fiction
 
 **Live app:** [trim-assgn.vercel.app](https://trim-assgn.vercel.app/)
 
+## Demo
+
+**Demo recording:** https://drive.google.com/file/d/1fkZhoxasD9Ha5OmLM_w4uWGUQx_DLbcq/view?usp=sharing
+
+### Home page
+
+![Trim home page with the calculator introduction](assets/hero.png)
+
+### Savings breakdown
+
+![Monthly costs, potential annual savings, and optimization breakdown](assets/cost.png)
+
+### Model comparison
+
+![Shortlisted models with estimated costs, task tiers, and trade-offs](assets/input.png)
+
 ## Run locally
 
 Requires Node.js 22.16 or later and npm. CI uses Node.js 22.
