@@ -18,9 +18,9 @@ Track low- and zero-savings reports separately, and keep them visible. For someo
 
 Provider acceptance doesn't confirm inbox delivery. The project owner confirmed one successful email test. Production conversion rates are still unmeasured.
 
-## Events to add before launch
+## Events to add before acquisition
 
-Before launch, track calculator start, comparison completion, report save, email acceptance/failure, and public report visits. Use an anonymous session identifier, workload count, and broad savings bands. Keep descriptions, token inputs, email addresses, and company names out of analytics.
+The app is deployed, but analytics are not installed. Before acquisition starts, track calculator start, comparison completion, report save, email acceptance/failure, and public report visits. Use an anonymous session identifier, workload count, and broad savings bands. Keep descriptions, token inputs, email addresses, and company names out of analytics.
 
 Use campaign tags to connect each completed report to its acquisition source. Exclude development traffic, social-image crawlers, and duplicate email retries from conversion counts.
 

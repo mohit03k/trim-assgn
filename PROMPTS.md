@@ -298,4 +298,54 @@ The prompt distinguishes prefix reuse from cache hits and batch traffic. It disa
 
 ## Tests and prompt evolution
 
-The first version is being introduced in this increment. No earlier prompt experiments or live failures are claimed. Regression fixtures cover negative/fractional counts, unsupported enums, extra keys, absent required keys, invalid inference metadata, truncation, refusals, malformed JSON, and timeouts. A provider result of `requests: -1` is rejected in tests; a missing request count stays null and blocks application. A live prompt evaluation and factual extraction check remain to be done after configuring a key.
+Git records one prompt version, introduced with AI workload intake. No earlier live failure or before-and-after prompt experiment is recorded. The project owner later tested three descriptions on the deployed app; results are recorded below. Broader extraction accuracy has not been measured.
+
+The tests use “50,000 support chats per month on Astra.” as the request description and inject provider responses independently. The complete fixture also supplies token counts and a quality preference for validation tests; those values are test data, not facts extracted from that short description.
+
+| Simulated response or review input                               | Expected behavior                                                                                                 | Coverage                  |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Complete fixture with `requests: -1`                             | Reject as invalid model output before applying a draft.                                                           | Provider and schema tests |
+| `not JSON` or a line containing only `requests`                  | Reject malformed JSON or the incomplete schema.                                                                   | Provider tests            |
+| Valid line with null request count and quality                   | Preserve unknowns and block application until review supplies both.                                               | Schema/review tests       |
+| Duplicate inferred fields or an inferred field with a null value | Reject inconsistent inference metadata.                                                                           | Schema tests              |
+| Reviewed complete lines                                          | Apply the reviewed fields with fresh IDs, no routing/batch commitment assumed, and no mutation of the extraction. | Review tests              |
+
+These cases verify validation and review behavior, not whether a live model follows every instruction. A plausible but incorrect token count can pass the schema. That is why extracted values remain editable and the user must review them before comparison.
+
+Run these checks without an API key or a paid call:
+
+```sh
+npm test -- src/lib/intake.test.ts src/lib/server/intake-provider.test.ts
+```
+
+Further regression fixtures cover fractional counts, unsupported enums, extra keys, oversized notes, truncation, refusals, and timeouts. For a future prompt revision, retain the redacted description, actual output, failed expectation, and revised result. Keep that evidence separate from mocked tests.
+
+### Live manual checks — 2026-12-17
+
+The project owner entered the following descriptions in the deployed app and reported that all three passed. These are user-reported review-screen checks, not agent-observed API traces. Raw response JSON was not captured.
+
+**1. Unspecified operating period**
+
+```text
+Our support bot uses GPT-6.3 Astra for 1,000 chats a day. Each request uses 2,000 input tokens and 200 output tokens. Good enough is fine. I haven't decided how many days per month it will run.
+```
+
+Expected and reported outcome: monthly requests remain missing rather than assuming 30,000. The user must supply monthly volume during review.
+
+**2. Monthly totals converted to per-request tokens**
+
+```text
+We use GPT-6.3 Astra for 10,000 support chats per month, consuming 20 million input tokens and 2 million output tokens total per month. Good enough is fine.
+```
+
+Expected and reported outcome: 10,000 monthly requests, 2,000 input tokens per request, and 200 output tokens per request. The conversion divides each monthly token total by 10,000 requests.
+
+**3. Missing quality requirement**
+
+```text
+We use GPT-6.3 Astra for 10,000 support chats per month. Each request averages 2,000 input tokens and 200 output tokens. We haven't decided our quality requirement.
+```
+
+Expected and reported outcome: quality remains missing rather than being inferred from “support chats.”
+
+All three checks passed on this run. None establishes an earlier prompt failure or a prompt revision. They do provide live evidence for preserving unknown values and separating monthly totals from per-request tokens. No prompt change was needed for these cases.

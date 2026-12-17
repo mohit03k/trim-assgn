@@ -126,7 +126,7 @@ Resend calls are mocked. No test sends email to a real address. The suite does n
 
 `src/app/report/[id]/preview/route.test.tsx` adds four tests: real 1200×630 PNG generation without recomputation, private-data-free summary values including zero/sub-cent savings, large-value rendering, and missing-report/store-error responses. The existing report metadata test now checks absolute preview URLs, dimensions, alt text, and the X large-image card. These tests use the real ImageResponse renderer with mocked database reads, not a mocked image generator.
 
-Normal, zero-savings, and large-value PNG samples were rendered locally; normal and large-value samples were visually inspected. Live WhatsApp/LinkedIn/X link unfurls and deployed image access remain to be checked after setting `APP_URL`.
+Normal, zero-savings, and large-value PNG samples were rendered locally; normal and large-value samples were visually inspected. `APP_URL` is now configured for production. Live WhatsApp/LinkedIn/X link unfurls and deployed image access remain to be checked.
 
 `src/lib/server/request-origin.test.ts` adds nine checks for same-origin requests, development loopback/wildcard aliases, port and protocol mismatches, production restrictions, configured public origins behind proxies, untrusted forwarding headers, cross-site requests, malformed origins, and clients without an Origin header. The intake route adds a regression test for `Origin: http://localhost:3000` with Next's internal `http://0.0.0.0:3000` URL. These ten tests reproduce the local 403 without making a Groq call.
 
@@ -137,3 +137,13 @@ Two email regression tests classify Resend's test-recipient, sender-domain, cred
 ## Manual validation notes — 2026-12-16
 
 The project owner reported that report email works after using a sender on a verified domain. This supplements the mocked Resend tests; the agent did not send a live email. Full AI extraction accuracy, mobile/keyboard flows, production Turso/Redis access, and live social-link previews remain unconfirmed. These are remaining checks, not recorded failures.
+
+## Deployment check — 2026-12-17
+
+Deployed at [trim-assgn.vercel.app](https://trim-assgn.vercel.app/). The project owner initially saw a saved-report error and an email configuration error. After checking production variables and redeploying, they reported both working. This is a user-reported manual result, not an automated end-to-end test. The agent could not independently reach the deployment from its environment.
+
+Still to check separately: production Redis limits, mobile/keyboard flows, social-platform previews, and broader extraction accuracy. A working report/email flow does not verify those paths.
+
+## Live intake checks — 2026-12-17
+
+The project owner reported all three deployed intake checks passed: unspecified operating days kept monthly requests missing; 20M input / 2M output tokens across 10,000 monthly requests became 2,000 / 200 tokens per request; an undecided quality requirement stayed missing. Exact inputs are in [PROMPTS.md](PROMPTS.md). These are user-reported manual results without captured raw responses, not new automated tests or a measured accuracy rate. No failure or prompt revision occurred in these checks.

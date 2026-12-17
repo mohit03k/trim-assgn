@@ -1,27 +1,36 @@
-# Go-to-market — working draft
+# Go-to-market
 
-Started on 2026-12-16. The target and channels are still hypotheses. No acquisition campaign has run yet.
+Updated 2026-12-17. [Trim is deployed](https://trim-assgn.vercel.app/); no acquisition campaign has run. The numbers below are test targets, not traction.
 
-## Target to test
+## Who to reach
 
-A founder or first full-stack engineer at a bootstrapped B2B SaaS with a growing text-model bill. The spend band to test is $500–$5,000/month. Both people interviewed so far spend less than that, so feedback from a higher-spend team is still missing.
+Start with founders and first full-stack engineers at bootstrapped B2B SaaS teams spending $500–$5,000/month on text models. They control the integration and can act on a cost comparison. This spend band is a hypothesis: all three interviewees spend less than $100/month. A higher-spend interview is still needed before treating this as a proven segment.
 
-They might open Trim after an unexpected bill, as usage grows, or before building a new text feature. The report should show what changes the cost and which assumptions matter. Savings aren't guaranteed.
+Likely triggers are a bill jump, growing usage, an overnight automation job, or pricing a planned text feature. Search language to test includes “reduce LLM API costs,” “batch API pricing,” “prompt caching savings,” and “cheapest model for text extraction.” These are proposed terms, without search-volume data.
 
-## What the conversations changed
+A.S. reinforced editable intake because token usage isn't always known. Yash showed why an already-cheap stack needs an honest low-savings result; his receipt-scanning need remains outside the text-only scope. Rohan reinforced explaining batch pricing through overnight work. These conversations informed the product, but don't establish willingness to buy capacity. See [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md).
 
-A.S. spends about $80/month and checks the dashboard without tracking tokens per request. That's a reason to put plain-English intake first, then ask for missing details during review.
+## First 100 users in 30 days, $0 paid media
 
-Yash spends about $8/month and has little reason to change a working setup. His concern is the cost of receipt scanning. Trim doesn't price image inputs, so that problem is still unsolved. The launch copy needs to be clear about the text-only scope.
+Count a user as a unique person starting the calculator, not a page view. Add the events in [METRICS.md](METRICS.md) before outreach. Planned source allocation:
 
-Two conversations aren't enough to establish demand. The notes are in [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md).
+| Channel                | Calculator starts | Qualified reports | Acquisition hours |
+| ---------------------- | ----------------: | ----------------: | ----------------: |
+| Hacker News            |                40 |                12 |                 6 |
+| Latent Space community |                35 |                12 |                 5 |
+| Indie Hackers          |                25 |                 6 |                 4 |
+| Total                  |               100 |                30 |                15 |
 
-## First distribution test
+**Week 1:** finish live checks and publish one worked comparison with inputs and limitations. Aim for 10 starts, five completed comparisons, and three feedback conversations. Fix the largest completion blocker first.
 
-Start with one worked text-workload comparison and its shareable report. Include the inputs and assumptions so readers can check the result. Choose a developer community after reading its posting rules and checking whether members discuss API spending. Count completed comparisons before expanding outreach.
+**Week 2:** share the tryable calculator on [Show HN](https://news.ycombinator.com/showhn.html), with an explanation of the calculation and known gaps. Follow its guidelines and stay available for questions. No signup is required to compare. Target 30 additional starts.
 
-For Meterline, test attaching a report to a capacity quote. This depends on access to an existing sales process, which hasn't been confirmed.
+**Week 3:** discuss the worked example in the [Latent Space community](https://latent.space/about/) where its current rules permit. Ask permission if posting rules are unclear. The publication also provides a possible future editorial route; newsletter coverage is not assumed. Target 35 additional starts.
 
-## Still to decide
+**Week 4:** publish the findings on [Indie Hackers](https://www.indiehackers.com/), including low-savings cases and what changed after feedback. Target 25 additional starts. These weekly targets total 100; source attribution may differ. Don't send unsolicited bulk messages.
 
-The final draft still needs specific communities, a 30-day plan for the first 100 users without paid ads, and week-one targets. Use the third conversation to check whether a higher-spend team would act on a report and what evidence they would need before switching.
+## Meterline-specific distribution
+
+Test including a saved comparison in an existing Meterline capacity quote or renewal discussion. An account owner could compare the customer's supplied usage against an explicitly labeled commitment assumption, then discuss actual terms separately. This channel depends on access to Meterline's sales process, which has not been confirmed. Model a separate pilot of 20 qualified reports/month and four staff hours; don't count it toward the public launch's first 100 users.
+
+After 30 days, compare completion, qualified reports, and feedback by source. A proposed qualified report has complete compatible pricing and at least $50 potential monthly savings. Preserve low-savings results. If higher-spend teams don't finish or trust the comparison, revise the segment or evidence before expanding distribution. Channel CAC and conversion assumptions are in [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md).

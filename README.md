@@ -2,6 +2,8 @@
 
 Trim compares LLM workloads and estimates monthly savings. Built for the fictional Meterline assignment, it supports manual or plain-English input, saved drafts, and public reports.
 
+**Live app:** [trim-assgn.vercel.app](https://trim-assgn.vercel.app/)
+
 ## Run locally
 
 Requires Node.js 22.16 or later and npm. CI uses Node.js 22.
@@ -96,8 +98,10 @@ npm run build
 npm start
 ```
 
-158 tests include real SQLite persistence and PNG rendering. Groq, Redis, Turso, and Resend calls are mocked in the suite. The project owner confirmed live report email with a verified sender; full browser and production integration checks remain pending.
+158 tests include real SQLite persistence and PNG rendering. Groq, Redis, Turso, and Resend calls are mocked in the suite. On 2026-12-17, the project owner confirmed deployed report loading and email work after correcting production configuration. The owner also reported three live intake checks passed: missing monthly volume, monthly-to-per-request token conversion, and missing quality. Mobile/keyboard flows, broader extraction accuracy, Redis limits, and social-link unfurls still need separate checks.
 
 Shared reports include a generated 1200×630 PNG with saved monthly savings and current/optimized costs. Open Graph and X large-image metadata use this preview. Set `APP_URL` to your deployed HTTPS origin; local development defaults to `http://localhost:3000`. No LLM or external image/font service is used. Preview images are cached for one hour; social platforms may keep their own cached copies. Live link unfurls still need checking after deployment.
 
 See [TESTS.md](TESTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [PROMPTS.md](PROMPTS.md) for details.
+
+Submission notes: [customer conversations](CUSTOMER_CONVERSATIONS.md), [launch plan](GTM.md), [unit economics](UNIT_ECONOMICS.md), [landing copy](LANDING_COPY.md), [metrics](METRICS.md), [build log](BUILD_LOG.md), and [retro](RETRO.md).
